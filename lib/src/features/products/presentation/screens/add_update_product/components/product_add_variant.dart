@@ -130,6 +130,21 @@ class _ProductAddVariantViewState extends State<ProductAddVariantView> {
     }
 
     if (updateMode && variant != null) {
+      customTitleCtrl.text = variant!.title ?? '';
+      materialCtrl.text = variant!.material ?? '';
+      skuCtrl.text = variant!.sku ?? '';
+      eanCtrl.text = variant!.ean ?? '';
+      upcCtrl.text = variant!.upc ?? '';
+      barcodeCtrl.text = variant!.barcode ?? '';
+      weightCtrl.text = variant!.weight?.toString() ?? '';
+      widthCtrl.text = variant!.width?.toString() ?? '';
+      lengthCtrl.text = variant!.length?.toString() ?? '';
+      heightCtrl.text = variant!.height?.toString() ?? '';
+      midCtrl.text = variant!.midCode?.toString() ?? '';
+      hsCtrl.text = variant!.hsCode?.toString() ?? '';
+      countryCtrl.text = variant!.originCountry ?? '';
+      manageInventory = variant!.manageInventory ?? true;
+      allowBackorder = variant!.allowBackorder ?? false;
       variant!.options?.forEach((optionValue) {
         final option = product.options?.firstWhere((o) => o.id == optionValue.optionId, orElse: () => const ProductOption(id: ''));
         if (option != null && option.id.isNotEmpty) {
@@ -515,7 +530,7 @@ class _ProductAddVariantViewState extends State<ProductAddVariantView> {
                             space,
                             LabeledTextField(
                               label: 'Stock keeping unit (SKU)',
-                              controller: TextEditingController(),
+                              controller: skuCtrl,
                               hintText: 'SUN-G, JK1234...',
                             ),
                             LabeledNumericTextField(

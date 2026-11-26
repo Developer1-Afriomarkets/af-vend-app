@@ -30,5 +30,5 @@ extension FormatPrice on num? {
 
 extension NumExtension on num {
   bool isLowerThan(num b) => this < b;
-  bool isGreaterThan(num b) => this < b;
+  bool isGreaterThan(num b) => this > b;
 }

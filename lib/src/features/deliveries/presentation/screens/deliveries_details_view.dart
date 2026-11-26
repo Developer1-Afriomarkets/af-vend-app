@@ -10,6 +10,9 @@ import 'package:medusa_admin/src/core/constants/colors.dart';
 import 'package:medusa_admin/src/core/extensions/text_style_extension.dart';
 import 'package:medusa_admin/src/core/extensions/medusa_model_extension.dart';
 import 'package:medusa_admin/src/core/routing/app_router.dart';
+import 'package:medusa_admin/src/core/di/di.dart';
+import 'package:medusa_admin/src/core/services/app_scope_service.dart';
+import 'package:dio/dio.dart';
 import 'package:medusa_admin/src/features/orders/domain/usecases/order/order_details_use_case.dart';
 import 'package:medusa_admin_dart_client/medusa_admin_dart_client_v2.dart';
 
@@ -199,20 +202,34 @@ class _DeliveriesDetailsViewState extends State<DeliveriesDetailsView> {
     }
   }
 
+  bool get _canMutateMilestone =>
+      AppScopeService.isAdmin ||
+      AppScopeService.isLogistics ||
+      AppScopeService.isRider;
+
   Future<void> _updateStatus(String newStatus) async {
     final del = delivery;
     if (del == null) return;
+    if (!_canMutateMilestone) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+            content: Text('Only assigned Logistics Carriers, Riders or Admins can update delivery milestones.')),
+      );
+      return;
+    }
 
     final dbStatus = _toDbStatus(newStatus);
     setState(() => isUpdating = true);
     try {
       await supabase
           .from('deliveries')
-          .update({'status': dbStatus}).eq('id', del['id']);
+          .update({'status': dbStatus, 'updated_at': DateTime.now().toIso8601String()})
+          .eq('id', del['id']);
 
-      // Synchronize shipment status with Medusa if fulfillment_id is known
-      if (dbStatus == 'in_transit' ||
-          dbStatus == 'shipped' ||
+      // Synchronize shipment status with Medusa when in transit or completed
+      if (dbStatus == 'processing' ||
+          dbStatus == 'in_transit' ||
+          dbStatus == 'delivered' ||
           dbStatus == 'completed') {
         try {
           final rawMeta = del['metadata'];
@@ -226,17 +243,22 @@ class _DeliveriesDetailsViewState extends State<DeliveriesDetailsView> {
             fulId = rawFul.first.toString();
           }
 
-          final rawOrders = del['order_ids'];
-          String? ordId;
-          if (rawOrders is List && rawOrders.isNotEmpty) {
-            ordId = rawOrders.first.toString();
-          }
+          final orderIdsList = _parseOrderIds(del['order_ids']);
+          final ordId = orderIdsList.isNotEmpty ? orderIdsList.first : null;
 
           if (fulId != null && ordId != null) {
             await OrderCrudUseCase.instance.createShipment(
               id: ordId,
               fulfillmentId: fulId,
             );
+          }
+          if (dbStatus == 'delivered' || dbStatus == 'completed') {
+            final dio = getIt<Dio>();
+            for (final oid in orderIdsList) {
+              try {
+                await dio.post('/admin/orders/$oid/complete');
+              } catch (_) {}
+            }
           }
         } catch (e) {
           debugPrint('Medusa shipment sync notice: $e');
@@ -326,21 +348,57 @@ class _DeliveriesDetailsViewState extends State<DeliveriesDetailsView> {
     );
 
     if (confirmed == true) {
+      if (!_canMutateMilestone) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Only assigned Logistics/Rider/Admin can submit Proof of Delivery.')),
+        );
+        return;
+      }
       final del = delivery;
       if (del == null) return;
 
+      final recipientName = recipientCtrl.text.trim();
+      final podNotes = notesCtrl.text.trim();
+      if (recipientName.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Recipient name is required to confirm Proof of Delivery.')),
+        );
+        return;
+      }
+
       setState(() => isUpdating = true);
       try {
+        final existingMeta = del['metadata'] is Map
+            ? Map<String, dynamic>.from(del['metadata'] as Map)
+            : <String, dynamic>{};
+        existingMeta['proof_of_delivery'] = {
+          'received_by': recipientName,
+          'notes': podNotes,
+          'verified_at': DateTime.now().toIso8601String(),
+          'verified_by': AppScopeService.currentUserId,
+        };
+
         final Map<String, dynamic> updatePayload = {
           'status': 'completed',
+          'delivered_at': DateTime.now().toIso8601String(),
+          'metadata': existingMeta,
         };
         await supabase
             .from('deliveries')
             .update(updatePayload)
             .eq('id', del['id']);
 
+        final orderIdsList = _parseOrderIds(del['order_ids']);
+        final dio = getIt<Dio>();
+        for (final oid in orderIdsList) {
+          try {
+            await dio.post('/admin/orders/$oid/complete');
+          } catch (_) {}
+        }
+
         setState(() {
           del['status'] = 'completed';
+          del['metadata'] = existingMeta;
           isUpdating = false;
         });
 

@@ -68,7 +68,7 @@ class _CollectionsViewState extends State<CollectionsView> {
             if (isLastPage) {
               pagingController.appendLastPage(state.collections);
             } else {
-              final nextPageKey = pagingController.nextPageKey ?? 0 + state.collections.length;
+              final nextPageKey = (pagingController.nextPageKey ?? 0) + state.collections.length;
               pagingController.appendPage(state.collections, nextPageKey);
             }
             if (refreshController.isRefresh) {

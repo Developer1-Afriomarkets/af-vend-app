@@ -35,7 +35,7 @@ extension ThemeModeInt on int? {
       case 2:
         return ThemeMode.dark;
       default:
-        return ThemeMode.system;
+        return ThemeMode.light;
     }
   }
 }

@@ -67,7 +67,7 @@ class _ProductTagsViewState extends State<ProductTagsView> {
             if (isLastPage) {
               pagingController.appendLastPage(tags);
             } else {
-              final nextPageKey = pagingController.nextPageKey ?? 0 + tags.length;
+              final nextPageKey = (pagingController.nextPageKey ?? 0) + tags.length;
               pagingController.appendPage(tags, nextPageKey);
             }
             if (refreshController.isRefresh) {

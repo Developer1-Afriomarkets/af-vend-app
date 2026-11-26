@@ -4,6 +4,8 @@ import 'package:gap/gap.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:medusa_admin/src/core/constants/colors.dart';
 import 'package:medusa_admin/src/core/extensions/text_style_extension.dart';
+import 'package:dio/dio.dart';
+import 'package:medusa_admin/src/core/di/di.dart';
 import 'package:medusa_admin/src/core/services/app_scope_service.dart';
 
 @RoutePage()
@@ -159,45 +161,84 @@ class _LogisticsOnboardingWizardViewState extends State<LogisticsOnboardingWizar
   Future<void> _submitOnboarding() async {
     setState(() => _isSubmitting = true);
     try {
-      final payload = {
-        'name': _orgNameCtrl.text.trim(),
+      final orgName = _orgNameCtrl.text.trim();
+      final contactInfo = {
         'contact_person': _contactPersonCtrl.text.trim().isNotEmpty
             ? _contactPersonCtrl.text.trim()
             : 'Operations Lead',
         'phone': _phoneCtrl.text.trim(),
         'email': _emailCtrl.text.trim().isNotEmpty ? _emailCtrl.text.trim() : null,
+        'cac_number': _regNumberCtrl.text.trim(),
         'region': _selectedRegionName,
         'coverage_zones': _selectedCoverageZones,
         'delivery_sla': _deliverySla,
+        'is_active': true,
+        if (AppScopeService.currentUserId != null)
+          'admin_user_id': AppScopeService.currentUserId,
         'fleet_summary': {
           'bikes': _bikeCount,
           'vans': _vanCount,
           'trucks': _truckCount,
+          'total': _bikeCount + _vanCount + _truckCount,
         },
       };
 
-      // 1. Insert into logistics_orgs
-      final orgRes = await supabase.from('logistics_orgs').insert(payload).select().maybeSingle();
+      // 1. Insert into logistics_orgs using canonical (name, contact_info) schema
+      final orgRes = await supabase
+          .from('logistics_orgs')
+          .insert({
+            'name': orgName,
+            'contact_info': contactInfo,
+          })
+          .select()
+          .maybeSingle();
       final orgId = orgRes?['id']?.toString();
 
-      // 2. If creating their own hub, register it into collection_stations so it becomes immediately usable
+      // 2. If creating their own hub, register it into collection_stations with logistics_org_id
       if (_isCreatingNewHub && _hubNameCtrl.text.trim().isNotEmpty) {
         try {
           await supabase.from('collection_stations').insert({
             'name': _hubNameCtrl.text.trim(),
-            'address': _hubAddressCtrl.text.trim().isNotEmpty ? _hubAddressCtrl.text.trim() : 'Central Depot Address',
-            'city': _hubCityCtrl.text.trim().isNotEmpty ? _hubCityCtrl.text.trim() : _selectedRegionName,
-            'phone': _hubPhoneCtrl.text.trim().isNotEmpty ? _hubPhoneCtrl.text.trim() : _phoneCtrl.text.trim(),
-            'org_id': orgId,
-            'is_hub': true,
+            'address': _hubAddressCtrl.text.trim().isNotEmpty
+                ? _hubAddressCtrl.text.trim()
+                : 'Central Depot Address',
+            'city': _hubCityCtrl.text.trim().isNotEmpty
+                ? _hubCityCtrl.text.trim()
+                : _selectedRegionName,
+            'phone': _hubPhoneCtrl.text.trim().isNotEmpty
+                ? _hubPhoneCtrl.text.trim()
+                : _phoneCtrl.text.trim(),
+            if (orgId != null) 'logistics_org_id': int.tryParse(orgId) ?? orgId,
           });
         } catch (e) {
           debugPrint('[LogisticsOnboarding] Station insert fallback: $e');
         }
       }
 
-      // 3. Switch active scope to logistics
+      // 3. Persist logistics_org_id & allowed_scopes to AppScopeService and Medusa user metadata
+      final nextMeta = Map<String, dynamic>.from(AppScopeService.cachedMetadata ?? {});
+      if (orgId != null && orgId.isNotEmpty) {
+        nextMeta['logistics_org_id'] = orgId;
+        nextMeta['logistics_org_name'] = orgName;
+      }
+      nextMeta['logistics_role'] = 'admin';
+      final scopesList = Set<String>.from(
+        (nextMeta['allowed_scopes'] is List)
+            ? (nextMeta['allowed_scopes'] as List).map((e) => e.toString())
+            : AppScopeService.allowedScopes.map((s) => s.name),
+      )..addAll(['logistics', 'rider']);
+      nextMeta['allowed_scopes'] = scopesList.toList();
+      await AppScopeService.setUserMetadata(nextMeta);
       await AppScopeService.addAllowedScope(AppScope.logistics, switchToNewScope: true);
+      if (AppScopeService.currentUserId != null) {
+        try {
+          await getIt<Dio>().post('/admin/users/${AppScopeService.currentUserId}', data: {
+            'metadata': nextMeta,
+          });
+        } catch (e) {
+          debugPrint('[LogisticsOnboarding] User metadata sync notice: $e');
+        }
+      }
 
       if (mounted) {
         setState(() => _isSubmitting = false);

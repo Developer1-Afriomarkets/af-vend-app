@@ -110,7 +110,7 @@ class _TeamViewState extends State<TeamView> {
               pagingController.appendLastPage(state.users);
             } else {
               final nextPageKey =
-                  pagingController.nextPageKey ?? 0 + state.users.length;
+                  (pagingController.nextPageKey ?? 0) + state.users.length;
               pagingController.appendPage(state.users, nextPageKey);
             }
             if (refreshController.isRefresh) {

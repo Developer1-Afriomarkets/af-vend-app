@@ -72,8 +72,7 @@ class _ReturnReasonsViewState extends State<ReturnReasonsView> {
                 if (isLastPage) {
                   pagingController.appendLastPage(state.returnReasons);
                 } else {
-                  final nextPageKey = pagingController.nextPageKey ??
-                      0 + state.returnReasons.length;
+                  final nextPageKey = (pagingController.nextPageKey ?? 0) + state.returnReasons.length;
                   pagingController.appendPage(state.returnReasons, nextPageKey);
                 }
                 if (refreshController.isRefresh) {

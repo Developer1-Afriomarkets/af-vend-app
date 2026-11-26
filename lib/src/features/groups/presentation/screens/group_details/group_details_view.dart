@@ -74,7 +74,7 @@ class _GroupDetailsViewState extends State<GroupDetailsView> {
                 if (isLastPage) {
                   pagingController.appendLastPage(state.customers);
                 } else {
-                  final nextPageKey = pagingController.nextPageKey! + state.customers.length;
+                  final nextPageKey = (pagingController.nextPageKey ?? 0) + state.customers.length;
                   pagingController.appendPage(state.customers, nextPageKey);
                 }
               },

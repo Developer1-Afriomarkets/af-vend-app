@@ -68,7 +68,7 @@ class _ProductTypesViewState extends State<ProductTypesView> {
             if (isLastPage) {
               pagingController.appendLastPage(state.productTypesRes.productTypes);
             } else {
-              final nextPageKey = pagingController.nextPageKey ?? 0 + state.productTypesRes.productTypes.length;
+              final nextPageKey = (pagingController.nextPageKey ?? 0) + state.productTypesRes.productTypes.length;
               pagingController.appendPage(state.productTypesRes.productTypes, nextPageKey);
             }
             if (refreshController.isRefresh) {

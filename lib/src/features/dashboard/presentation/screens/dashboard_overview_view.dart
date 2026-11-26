@@ -1,6 +1,8 @@
 import 'package:supabase_flutter/supabase_flutter.dart' hide MultipartFile;
 import 'package:medusa_admin/src/core/services/app_scope_service.dart';
 import 'package:medusa_admin/src/features/dashboard/presentation/widgets/scope_switcher_sheet.dart';
+import 'package:medusa_admin/src/features/haggle/presentation/screens/haggle_desk_view.dart';
+import 'package:medusa_admin/src/features/intern/presentation/screens/intern_workspace_view.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:dio/dio.dart';
 import 'package:image_picker/image_picker.dart';
@@ -103,20 +105,59 @@ class _DashboardOverviewViewState extends State<DashboardOverviewView> {
     try {
       final supabase = Supabase.instance.client;
       final orgId = AppScopeService.currentLogisticsOrgId;
+      final scope = AppScopeService.activeScope;
 
-      // In logistics scope, strictly isolate deliveries & pickups by logistics_org_id
-      final deliveriesFuture = (orgId != null && orgId.isNotEmpty)
-          ? supabase.from('deliveries').select('*').eq('logistics_org_id', orgId).order('created_at', ascending: false).limit(20)
-          : Future.value(<Map<String, dynamic>>[]);
+      final Future<dynamic> deliveriesFuture;
+      final Future<dynamic> pickupsFuture;
+      final Future<dynamic> orgsFuture;
 
-      final pickupsFuture = (orgId != null && orgId.isNotEmpty)
-          ? supabase.from('pickup_requests').select('*').eq('logistics_org_id', orgId).order('created_at', ascending: false).limit(20)
-          : Future.value(<Map<String, dynamic>>[]);
+      if (scope == AppScope.admin) {
+        deliveriesFuture = supabase
+            .from('deliveries')
+            .select('*')
+            .order('created_at', ascending: false)
+            .limit(40);
+        pickupsFuture = supabase
+            .from('pickup_requests')
+            .select('*')
+            .order('created_at', ascending: false)
+            .limit(40);
+        orgsFuture = supabase.from('logistics_orgs').select('*').limit(100);
+      } else if (orgId != null && orgId.isNotEmpty) {
+        deliveriesFuture = supabase
+            .from('deliveries')
+            .select('*')
+            .eq('logistics_org_id', orgId)
+            .order('created_at', ascending: false)
+            .limit(30);
+        pickupsFuture = supabase
+            .from('pickup_requests')
+            .select('*')
+            .eq('logistics_org_id', orgId)
+            .order('created_at', ascending: false)
+            .limit(30);
+        orgsFuture = supabase.from('logistics_orgs').select('*').eq('id', orgId);
+      } else if (scope == AppScope.vendor && AppScopeService.currentUserId != null) {
+        deliveriesFuture = supabase
+            .from('deliveries')
+            .select('*')
+            .eq('vendor_id', AppScopeService.currentUserId!)
+            .order('created_at', ascending: false)
+            .limit(20);
+        pickupsFuture = supabase
+            .from('pickup_requests')
+            .select('*')
+            .eq('vendor_id', AppScopeService.currentUserId!)
+            .order('created_at', ascending: false)
+            .limit(20);
+        orgsFuture = supabase.from('logistics_orgs').select('*').limit(20);
+      } else {
+        deliveriesFuture = Future.value(<Map<String, dynamic>>[]);
+        pickupsFuture = Future.value(<Map<String, dynamic>>[]);
+        orgsFuture = supabase.from('logistics_orgs').select('*').limit(20);
+      }
 
       final stationsFuture = supabase.from('collection_stations').select('*');
-      final orgsFuture = (orgId != null && orgId.isNotEmpty)
-          ? supabase.from('logistics_orgs').select('*').eq('id', orgId)
-          : supabase.from('logistics_orgs').select('*').limit(1);
 
       final results = await Future.wait([
         deliveriesFuture,
@@ -163,14 +204,24 @@ class _DashboardOverviewViewState extends State<DashboardOverviewView> {
 
   String _getRealWalletBalance(String currency) {
     if (_walletData == null) return '${_formatCurrency(currency)}0.00';
-    final balances = _walletData?['balances'];
-    if (balances is Map && balances[currency.toUpperCase()] != null) {
-      final val = balances[currency.toUpperCase()];
-      return '${_formatCurrency(currency)}${(val is num ? val : 0).toStringAsFixed(2)}';
-    }
+    final upper = currency.toUpperCase();
     final total = _walletData?['total_balance'];
+    if (total is Map) {
+      final key = total.containsKey(upper)
+          ? upper
+          : (total.keys.isNotEmpty ? total.keys.first.toString() : upper);
+      final val = total[key];
+      final numVal = val is num ? val.toDouble() : (double.tryParse(val?.toString() ?? '') ?? 0.0);
+      return '${_formatCurrency(key)}${numVal.toStringAsFixed(2)}';
+    }
     if (total is num) {
-      return '${_formatCurrency(currency)}${total.toStringAsFixed(2)}';
+      return '${_formatCurrency(currency)}${total.toDouble().toStringAsFixed(2)}';
+    }
+    final balances = _walletData?['balances'];
+    if (balances is Map && balances[upper] != null) {
+      final val = balances[upper];
+      final numVal = val is num ? val.toDouble() : (double.tryParse(val?.toString() ?? '') ?? 0.0);
+      return '${_formatCurrency(currency)}${numVal.toStringAsFixed(2)}';
     }
     return '${_formatCurrency(currency)}0.00';
   }
@@ -209,6 +260,13 @@ class _DashboardOverviewViewState extends State<DashboardOverviewView> {
                 label = 'Verify POD';
                 icon = Icons.qr_code_scanner_rounded;
                 action = () => _showProofOfDeliverySheet(context);
+                break;
+              case AppScope.intern:
+                label = 'Open Studio';
+                icon = Icons.school_rounded;
+                action = () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const InternWorkspaceView()),
+                    );
                 break;
               case AppScope.admin:
                 label = 'Admin Ops';
@@ -315,6 +373,8 @@ class _DashboardOverviewViewState extends State<DashboardOverviewView> {
                                   return _buildLogisticsOverview(context, isDark);
                                 case AppScope.rider:
                                   return _buildRiderOverview(context, isDark);
+                                case AppScope.intern:
+                                  return _buildInternOverview(context, ordersCount, productsCount, isDark);
                                 case AppScope.admin:
                                   return _buildAdminOverview(
                                     context,
@@ -627,6 +687,22 @@ class _DashboardOverviewViewState extends State<DashboardOverviewView> {
                                       icon: Icons.local_shipping_outlined,
                                       color: Colors.blue.shade600,
                                       onTap: () => context.pushRoute(AddUpdateDeliveryRoute()),
+                                    ),
+                                    const Gap(12),
+                                    _buildQuickActionBtn(
+                                      label: 'Haggle Desk',
+                                      icon: Icons.handshake_outlined,
+                                      color: const Color(0xFFE48629),
+                                      onTap: () => Navigator.of(context).push(
+                                        MaterialPageRoute(builder: (_) => const HaggleDeskView()),
+                                      ),
+                                    ),
+                                    const Gap(12),
+                                    _buildQuickActionBtn(
+                                      label: 'Shipping Rates',
+                                      icon: Icons.calculate_outlined,
+                                      color: const Color(0xFF059669),
+                                      onTap: () => context.pushRoute(const ShippingRoute()),
                                     ),
                                   ],
                                 ),
@@ -2358,7 +2434,7 @@ class _DashboardOverviewViewState extends State<DashboardOverviewView> {
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
-                          'RUN #${activeRun['tracking_number'] ?? activeRun['id']?.toString().substring(0, 8)}',
+                          'RUN #${activeRun['tracking_number'] ?? ((activeRun['id']?.toString().length ?? 0) > 8 ? activeRun['id'].toString().substring(0, 8) : (activeRun['id']?.toString() ?? 'N/A'))}',
                           style: const TextStyle(
                             color: Color(0xFF2563EB),
                             fontWeight: FontWeight.bold,
@@ -2508,6 +2584,102 @@ class _DashboardOverviewViewState extends State<DashboardOverviewView> {
   }
 
   // ==========================================
+  // 3B. INTERN & FIELD GROWTH BI OVERVIEW (REAL DATA)
+  // ==========================================
+  Widget _buildInternOverview(
+    BuildContext context,
+    int ordersCount,
+    int productsCount,
+    bool isDark,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: double.infinity,
+          margin: const EdgeInsets.only(bottom: 16.0),
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [Color(0xFF0F766E), Color(0xFF134E4A)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'INTERN & FIELD GROWTH STUDIO',
+                style: GoogleFonts.comfortaa(
+                  color: const Color(0xFF99F6E4),
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 0.8,
+                ),
+              ),
+              const Gap(8),
+              Text(
+                'Tasks, Pitches, Academy & XP',
+                style: GoogleFonts.comfortaa(
+                  color: Colors.white,
+                  fontSize: 19,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const Gap(6),
+              Text(
+                'Track merchant onboarding QA tasks, pitch growth experiments, pass Academy quizzes and climb the live XP leaderboard.',
+                style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 12),
+              ),
+              const Gap(14),
+              ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFFE48629),
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                ),
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const InternWorkspaceView()),
+                ),
+                icon: const Icon(Icons.school_rounded, size: 18),
+                label: const Text('Launch Intern Workspace'),
+              ),
+            ],
+          ),
+        ),
+        GridView.count(
+          crossAxisCount: 2,
+          crossAxisSpacing: 10,
+          mainAxisSpacing: 10,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          childAspectRatio: 1.6,
+          children: [
+            _buildStatCard(
+              title: 'Catalog Items',
+              value: '$productsCount',
+              icon: Icons.fact_check_outlined,
+              color: const Color(0xFF0F766E),
+              subtitle: 'Available for QA',
+              isDark: isDark,
+            ),
+            _buildStatCard(
+              title: 'Live Orders',
+              value: '$ordersCount',
+              icon: Icons.receipt_long_outlined,
+              color: const Color(0xFFE48629),
+              subtitle: 'Marketplace pulse',
+              isDark: isDark,
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  // ==========================================
   // 4. PLATFORM HEADQUARTERS & ADMIN OVERVIEW (REAL DATA)
   // ==========================================
   Widget _buildAdminOverview(
@@ -2610,7 +2782,7 @@ class _DashboardOverviewViewState extends State<DashboardOverviewView> {
                               ),
                               const Gap(4),
                               Text(
-                                '$currencySymbol${revenue.toStringAsFixed(2)}',
+                                revenue.formatAsPrice(storeCurrency),
                                 style: GoogleFonts.comfortaa(
                                   color: Colors.white,
                                   fontSize: 22,
@@ -2632,7 +2804,7 @@ class _DashboardOverviewViewState extends State<DashboardOverviewView> {
                             ),
                             const Gap(4),
                             Text(
-                              '$currencySymbol${commission.toStringAsFixed(2)}',
+                              commission.formatAsPrice(storeCurrency),
                               style: GoogleFonts.comfortaa(
                                 color: const Color(0xFF10B981),
                                 fontSize: 16,
@@ -2748,12 +2920,15 @@ class _DashboardOverviewViewState extends State<DashboardOverviewView> {
             separatorBuilder: (_, __) => const Gap(8),
             itemBuilder: (context, index) {
               final o = loadedOrders.where((ord) => ord.fulfillmentStatus == FulfillmentStatus.notFulfilled).toList()[index];
-              return _buildAdminQueueTile(
-                title: 'Order # Awaiting Fulfillment',
-                detail: ' • ',
-                badgeText: 'PENDING',
-                color: const Color(0xFFE48629),
-                isDark: isDark,
+              return GestureDetector(
+                onTap: () => context.pushRoute(OrderDetailsRoute(orderId: o.id)),
+                child: _buildAdminQueueTile(
+                  title: 'Order #${o.displayId ?? o.id} Awaiting Fulfillment',
+                  detail: '${o.createdAt?.formatDate() ?? 'Pending'} • ${o.totalValue.formatAsPrice(storeCurrency)}',
+                  badgeText: 'PENDING',
+                  color: const Color(0xFFE48629),
+                  isDark: isDark,
+                ),
               );
             },
           ),
@@ -3025,7 +3200,7 @@ class _DashboardOverviewViewState extends State<DashboardOverviewView> {
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
-      builder: (context) {
+      builder: (sheetCtx) {
         return Container(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
@@ -3043,25 +3218,34 @@ class _DashboardOverviewViewState extends State<DashboardOverviewView> {
                 title: const Text('Assign Driver to Route'),
                 subtitle: const Text('Dispatch available fleet rider with batch manifest'),
                 onTap: () {
-                  Navigator.pop(context);
+                  Navigator.pop(sheetCtx);
                   context.tabsRouter.setActiveIndex(2);
                 },
               ),
               ListTile(
                 leading: const Icon(Icons.qr_code_scanner_rounded, color: Color(0xFF059669)),
-                title: const Text('Scan Inbound Package Barcode'),
-                subtitle: const Text('Intake package into sorting station inventory'),
+                title: const Text('Check-In Package by Tracking ID'),
+                subtitle: const Text('Lookup live delivery record & mark In Transit'),
                 onTap: () {
-                  Navigator.pop(context);
-                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Scanner initialized')));
+                  Navigator.pop(sheetCtx);
+                  _showInboundCheckInDialog(context);
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.calculate_outlined, color: Color(0xFFE48629)),
+                title: const Text('Dynamic Shipping Tariffs & Simulator'),
+                subtitle: const Text('Manage 37-state corridor rates and test live quotes'),
+                onTap: () {
+                  Navigator.pop(sheetCtx);
+                  context.pushRoute(const ShippingRoute());
                 },
               ),
               ListTile(
                 leading: const Icon(Icons.alt_route_rounded, color: Color(0xFF059669)),
-                title: const Text('Register Collection Hub'),
-                subtitle: const Text('Add physical depot, locker or station point'),
+                title: const Text('Collection Hubs & Settings'),
+                subtitle: const Text('Configure physical depots, stations and fleet profile'),
                 onTap: () {
-                  Navigator.pop(context);
+                  Navigator.pop(sheetCtx);
                   context.pushRoute(const StoreSettingsRoute());
                 },
               ),
@@ -3072,69 +3256,254 @@ class _DashboardOverviewViewState extends State<DashboardOverviewView> {
     );
   }
 
+  Future<void> _showInboundCheckInDialog(BuildContext context) async {
+    final trackingCtrl = TextEditingController();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Inbound Package Check-In'),
+        content: TextField(
+          controller: trackingCtrl,
+          decoration: const InputDecoration(
+            labelText: 'Tracking Number or Delivery ID',
+            hintText: 'e.g. AFR-TRK-...',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF059669), foregroundColor: Colors.white),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Check-In to In Transit'),
+          ),
+        ],
+      ),
+    );
+    final query = trackingCtrl.text.trim();
+    trackingCtrl.dispose();
+    if (confirmed != true || query.isEmpty) return;
+
+    try {
+      final supabase = Supabase.instance.client;
+      final matches = await supabase
+          .from('deliveries')
+          .select('*')
+          .or('tracking_number.ilike.%$query%,id.eq.$query')
+          .limit(1);
+      if (matches.isEmpty) {
+        if (mounted) {
+          context.showSnackBar('No delivery record found matching "$query".');
+        }
+        return;
+      }
+      final del = Map<String, dynamic>.from(matches.first);
+      await supabase.from('deliveries').update({
+        'status': 'processing',
+        'updated_at': DateTime.now().toIso8601String(),
+      }).eq('id', del['id']);
+      await _loadLogisticsData();
+      if (mounted) {
+        context.showSnackBar('Checked in ${del['tracking_number'] ?? del['id']} → IN TRANSIT.');
+      }
+    } catch (e) {
+      if (mounted) context.showSnackBar('Package check-in failed: $e');
+    }
+  }
+
   void _showProofOfDeliverySheet(BuildContext context) {
+    final activeDrops = _deliveries
+        .where((d) {
+          final st = (d['status'] ?? '').toString().toLowerCase();
+          return st != 'delivered' && st != 'completed' && st != 'cancelled';
+        })
+        .toList();
+
+    String? selectedDeliveryId =
+        activeDrops.isNotEmpty ? activeDrops.first['id'].toString() : null;
+    final trackingManualCtrl = TextEditingController();
+    final recipientCtrl = TextEditingController();
     final otpController = TextEditingController();
+    bool isSubmittingPod = false;
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (context) {
-        return Padding(
-          padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
-          child: Container(
-            padding: const EdgeInsets.all(24),
-            decoration: BoxDecoration(
-              color: Theme.of(context).scaffoldBackgroundColor,
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
+      builder: (sheetCtx) {
+        return StatefulBuilder(
+          builder: (ctx, setSheetState) => Padding(
+            padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
+            child: Container(
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                color: Theme.of(context).scaffoldBackgroundColor,
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+              ),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(Icons.verified_rounded, color: Color(0xFF2563EB), size: 24),
-                    const Gap(10),
-                    Text('Proof of Delivery (POD)', style: GoogleFonts.comfortaa(fontSize: 16, fontWeight: FontWeight.bold)),
+                    Row(
+                      children: [
+                        const Icon(Icons.verified_rounded, color: Color(0xFF2563EB), size: 24),
+                        const Gap(10),
+                        Text('Proof of Delivery (POD)', style: GoogleFonts.comfortaa(fontSize: 16, fontWeight: FontWeight.bold)),
+                      ],
+                    ),
+                    const Gap(8),
+                    const Text(
+                      'Select the active delivery run, enter recipient name & handover OTP to confirm delivery in Supabase & Medusa.',
+                      style: TextStyle(fontSize: 12, color: Colors.grey),
+                    ),
+                    const Gap(14),
+                    if (activeDrops.isNotEmpty)
+                      DropdownButtonFormField<String>(
+                        value: selectedDeliveryId,
+                        isExpanded: true,
+                        decoration: InputDecoration(
+                          labelText: 'Active Delivery Run',
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
+                        items: activeDrops.map((d) {
+                          final trk = (d['tracking_number'] ?? d['id']).toString();
+                          final dest = (d['delivery_address'] ?? d['recipient_name'] ?? '').toString();
+                          return DropdownMenuItem<String>(
+                            value: d['id'].toString(),
+                            child: Text('$trk — $dest', overflow: TextOverflow.ellipsis),
+                          );
+                        }).toList(),
+                        onChanged: (v) => setSheetState(() => selectedDeliveryId = v),
+                      )
+                    else
+                      TextField(
+                        controller: trackingManualCtrl,
+                        decoration: InputDecoration(
+                          labelText: 'Delivery Tracking Number or ID',
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
+                      ),
+                    const Gap(12),
+                    TextField(
+                      controller: recipientCtrl,
+                      decoration: InputDecoration(
+                        labelText: 'Received By (Full Name)',
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                    ),
+                    const Gap(12),
+                    TextField(
+                      controller: otpController,
+                      keyboardType: TextInputType.number,
+                      maxLength: 6,
+                      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, letterSpacing: 8),
+                      textAlign: TextAlign.center,
+                      decoration: InputDecoration(
+                        labelText: 'Recipient Handover OTP (if issued)',
+                        hintText: '••••',
+                        counterText: '',
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                    ),
+                    const Gap(16),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 48,
+                      child: ElevatedButton(
+                        onPressed: isSubmittingPod
+                            ? null
+                            : () async {
+                                final recipient = recipientCtrl.text.trim();
+                                if (recipient.isEmpty) {
+                                  context.showSnackBar('Please enter the recipient name.');
+                                  return;
+                                }
+                                setSheetState(() => isSubmittingPod = true);
+                                try {
+                                  final supabase = Supabase.instance.client;
+                                  Map<String, dynamic>? targetDel;
+                                  if (selectedDeliveryId != null) {
+                                    targetDel = activeDrops.firstWhere(
+                                      (d) => d['id'].toString() == selectedDeliveryId,
+                                      orElse: () => {},
+                                    );
+                                  } else if (trackingManualCtrl.text.trim().isNotEmpty) {
+                                    final q = trackingManualCtrl.text.trim();
+                                    final rows = await supabase
+                                        .from('deliveries')
+                                        .select('*')
+                                        .or('tracking_number.ilike.%$q%,id.eq.$q')
+                                        .limit(1);
+                                    if (rows.isNotEmpty) targetDel = Map<String, dynamic>.from(rows.first);
+                                  }
+
+                                  if (targetDel == null || targetDel.isEmpty) {
+                                    setSheetState(() => isSubmittingPod = false);
+                                    context.showSnackBar('Could not locate delivery record.');
+                                    return;
+                                  }
+
+                                  // Validate handover OTP if stored in metadata/notes
+                                  final meta = targetDel['metadata'] is Map
+                                      ? Map<String, dynamic>.from(targetDel['metadata'] as Map)
+                                      : <String, dynamic>{};
+                                  final expectedOtp = (meta['handover_otp'] ?? targetDel['delivery_otp'] ?? '').toString().trim();
+                                  final enteredOtp = otpController.text.trim();
+                                  if (expectedOtp.isNotEmpty && enteredOtp != expectedOtp) {
+                                    setSheetState(() => isSubmittingPod = false);
+                                    context.showSnackBar('Invalid handover OTP. Please verify code with recipient.');
+                                    return;
+                                  }
+
+                                  meta['proof_of_delivery'] = {
+                                    'received_by': recipient,
+                                    'otp_verified': expectedOtp.isNotEmpty,
+                                    'verified_at': DateTime.now().toIso8601String(),
+                                    'verified_by': AppScopeService.currentUserId,
+                                  };
+
+                                  await supabase.from('deliveries').update({
+                                    'status': 'delivered',
+                                    'delivered_at': DateTime.now().toIso8601String(),
+                                    'metadata': meta,
+                                  }).eq('id', targetDel['id']);
+
+                                  // Complete linked Medusa order(s) if present
+                                  final rawOrders = targetDel['order_ids'];
+                                  if (rawOrders is List) {
+                                    final dio = getIt<Dio>();
+                                    for (final oid in rawOrders) {
+                                      try {
+                                        await dio.post('/admin/orders/$oid/complete');
+                                      } catch (_) {}
+                                    }
+                                  }
+
+                                  if (ctx.mounted) Navigator.pop(ctx);
+                                  await _loadLogisticsData();
+                                  if (mounted) {
+                                    context.showSnackBar(
+                                      'POD Recorded! ${targetDel['tracking_number'] ?? targetDel['id']} marked DELIVERED.',
+                                    );
+                                  }
+                                } catch (e) {
+                                  setSheetState(() => isSubmittingPod = false);
+                                  if (mounted) context.showSnackBar('POD submission failed: $e');
+                                }
+                              },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF2563EB),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
+                        child: isSubmittingPod
+                            ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                            : const Text('Confirm Handover & Mark Delivered', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                      ),
+                    ),
                   ],
                 ),
-                const Gap(8),
-                const Text('Enter the 4-digit recipient verification OTP or scan customer barcode.', style: TextStyle(fontSize: 12, color: Colors.grey)),
-                const Gap(16),
-                TextField(
-                  controller: otpController,
-                  keyboardType: TextInputType.number,
-                  maxLength: 4,
-                  style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, letterSpacing: 12),
-                  textAlign: TextAlign.center,
-                  decoration: InputDecoration(
-                    hintText: '••••',
-                    counterText: '',
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-                  ),
-                ),
-                const Gap(16),
-                SizedBox(
-                  width: double.infinity,
-                  height: 48,
-                  child: ElevatedButton(
-                    onPressed: () {
-                      Navigator.pop(context);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Delivery Verified! Order #AFR-9942 marked Delivered.'),
-                          backgroundColor: Color(0xFF059669),
-                        ),
-                      );
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF2563EB),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    ),
-                    child: const Text('Confirm Handover & Release Escrow', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         );
@@ -3146,7 +3515,7 @@ class _DashboardOverviewViewState extends State<DashboardOverviewView> {
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
-      builder: (context) {
+      builder: (sheetCtx) {
         return Container(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
@@ -3160,30 +3529,51 @@ class _DashboardOverviewViewState extends State<DashboardOverviewView> {
               Text('Afriomarkets Platform Operations', style: GoogleFonts.comfortaa(fontSize: 16, fontWeight: FontWeight.bold)),
               const Gap(14),
               ListTile(
-                leading: const Icon(Icons.verified_user_outlined, color: Color(0xFF8B5CF6)),
-                title: const Text('Review Pending Vendor KYCs'),
-                subtitle: const Text('3 vendor stores awaiting document clearance'),
+                leading: const Icon(Icons.calculate_outlined, color: Color(0xFF059669)),
+                title: const Text('Dynamic Shipping & 37-State Matrix'),
+                subtitle: const Text('Edit live checkout shipping options, state base/kg tariffs & quote simulator'),
                 onTap: () {
-                  Navigator.pop(context);
-                  context.tabsRouter.setActiveIndex(4);
+                  Navigator.pop(sheetCtx);
+                  context.pushRoute(const ShippingRoute());
                 },
               ),
               ListTile(
                 leading: const Icon(Icons.currency_exchange_rounded, color: Color(0xFF8B5CF6)),
-                title: const Text('Manage Platform FX Rates'),
-                subtitle: const Text('Adjust NGN, USD, EUR, GHS conversion benchmarks'),
-                onTap: () {
-                  Navigator.pop(context);
-                  context.pushRoute(const StoreSettingsRoute());
+                title: const Text('Sync Live Platform FX Rates'),
+                subtitle: const Text('Trigger live USD/NGN/GHS/GBP/EUR exchange rate sync on Medusa'),
+                onTap: () async {
+                  Navigator.pop(sheetCtx);
+                  try {
+                    final res = await getIt<Dio>().post('/admin/exchange-rates/sync');
+                    final count = res.data is Map ? (res.data['synced'] ?? res.data['count'] ?? '') : '';
+                    if (mounted) {
+                      context.showSnackBar('Live exchange rates synced${count.toString().isNotEmpty ? ' ($count currencies)' : ''}!');
+                    }
+                  } catch (e) {
+                    if (mounted) context.showSnackBar('FX sync failed: $e');
+                  }
                 },
               ),
               ListTile(
-                leading: const Icon(Icons.campaign_outlined, color: Color(0xFF8B5CF6)),
-                title: const Text('Broadcast Platform Announcement'),
-                subtitle: const Text('Push notice to all active merchants & couriers'),
+                leading: const Icon(Icons.school_rounded, color: Color(0xFF0F766E)),
+                title: const Text('Intern Workspace & Pitch Approvals'),
+                subtitle: const Text('Approve or reject intern growth pitches & view live XP rankings'),
                 onTap: () {
-                  Navigator.pop(context);
-                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Broadcast composer opened')));
+                  Navigator.pop(sheetCtx);
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const InternWorkspaceView()),
+                  );
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.handshake_outlined, color: Color(0xFFE48629)),
+                title: const Text('Live Haggle Negotiations'),
+                subtitle: const Text('Monitor marketplace price negotiations and issued deal codes'),
+                onTap: () {
+                  Navigator.pop(sheetCtx);
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const HaggleDeskView()),
+                  );
                 },
               ),
             ],
@@ -3264,11 +3654,11 @@ class _SalesChartPainter extends CustomPainter {
     double maxVal = values.fold(0.0, (max, val) => val > max ? val : max);
     if (maxVal == 0) maxVal = 1;
 
-    final double widthStep = size.width / (values.length - 1);
+    final double widthStep = values.length > 1 ? size.width / (values.length - 1) : size.width;
     final List<Offset> points = [];
 
     for (int i = 0; i < values.length; i++) {
-      final double x = i * widthStep;
+      final double x = values.length == 1 ? size.width / 2 : i * widthStep;
       final double y = size.height - (values[i] / maxVal * (size.height - 20)) - 10;
       points.add(Offset(x, y));
     }

@@ -1,7 +1,6 @@
-import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:adaptive_dialog/adaptive_dialog.dart';
-import 'package:apk_installer/apk_installer.dart';
+// Play Store compliant update
 import 'package:auto_route/auto_route.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -17,7 +16,6 @@ import 'package:medusa_admin/src/core/utils/enums.dart';
 import 'package:medusa_admin/src/features/app_settings/data/service/preference_service.dart';
 import 'package:medusa_admin/src/core/utils/medusa_sliver_app_bar.dart';
 import 'package:medusa_admin/src/features/app_settings/presentation/bloc/app_update/app_update_bloc.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:sliver_tools/sliver_tools.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
@@ -103,39 +101,15 @@ class _AppUpdateViewState extends State<AppUpdateView> {
                             setButtonTitle('Install Update');
                             return;
                           } else if ((defaultTargetPlatform == TargetPlatform.android)) {
-                            // Download the update
-                            final asset = appUpdate?.assets
-                                ?.where((asset) =>
-                                    (asset.name?.endsWith('.apk') ?? false))
-                                .firstOrNull;
-                            if (asset?.browserDownloadUrl == null) {
-                              if (context.mounted) {
-                                context
-                                    .showSnackBar('Failed to download update');
-                                setButtonTitle('Install Update');
-                              }
-                              return;
-                            }
-                            final downloadsDirectory =
-                                await getDownloadsDirectory() ??
-                                    await getApplicationDocumentsDirectory();
-                            final savePath =
-                                '${downloadsDirectory.path}/${asset!.name}';
-                            if (File(savePath).existsSync()) {
-                              setButtonTitle('Installing Update ...');
-                              await installApk(savePath);
-                              setButtonTitle('Install Update');
+                            final playStoreUri = Uri.parse(
+                                'https://play.google.com/store/apps/details?id=com.afriomarkets.vendor_admin');
+                            if (await canLaunchUrl(playStoreUri)) {
+                              await launchUrl(playStoreUri, mode: LaunchMode.externalApplication);
                             } else {
-                              await downloadUpdate(
-                                  asset.browserDownloadUrl!, savePath);
-                              setButtonTitle('Installing Update ...');
-
-                              if (File(savePath).existsSync() &&
-                                  context.mounted) {
-                                await installApk(savePath);
-                              }
-                              setButtonTitle('Install Update');
+                              await launchUrl(Uri.parse(AppConstants.website), mode: LaunchMode.externalApplication);
                             }
+                            setButtonTitle('Open Play Store');
+                            return;
                           }
                         },
                   child: Text(buttonTitle)),
@@ -258,14 +232,10 @@ class _AppUpdateViewState extends State<AppUpdateView> {
   }
 
   Future<void> installApk(String savePath) async {
-    try {
-      if (!cancelToken.isCancelled) {
-        await ApkInstaller.installApk(filePath: savePath);
-      }
-    } catch (e) {
-      if (mounted) {
-        context.showSnackBar('Failed to install update');
-      }
+    final playStoreUri = Uri.parse(
+        'https://play.google.com/store/apps/details?id=com.afriomarkets.vendor_admin');
+    if (await canLaunchUrl(playStoreUri)) {
+      await launchUrl(playStoreUri, mode: LaunchMode.externalApplication);
     }
   }
 }

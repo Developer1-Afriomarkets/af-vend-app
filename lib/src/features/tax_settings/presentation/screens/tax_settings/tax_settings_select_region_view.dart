@@ -74,7 +74,7 @@ class _TaxSettingsSelectRegionViewState
               pagingController.appendLastPage(state.regions);
             } else {
               final nextPageKey =
-                  pagingController.nextPageKey ?? 0 + state.regions.length;
+                  (pagingController.nextPageKey ?? 0) + state.regions.length;
               pagingController.appendPage(state.regions, nextPageKey);
             }
             if (refreshController.isRefresh) {

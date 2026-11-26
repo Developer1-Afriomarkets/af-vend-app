@@ -71,7 +71,7 @@ class _PickProductVariantsViewState extends State<PickProductVariantsView> {
               pagingController.appendLastPage(variants);
             } else {
               final nextPageKey =
-                  pagingController.nextPageKey ?? 0 + variants.length;
+                  (pagingController.nextPageKey ?? 0) + variants.length;
               pagingController.appendPage(variants, nextPageKey);
             }
           },

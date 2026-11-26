@@ -107,7 +107,7 @@ class _SalesChannelDetailsViewState extends State<SalesChannelDetailsView> {
                 if (isLastPage) {
                   pagingController.appendLastPage(state.products);
                 } else {
-                  final nextPageKey = pagingController.nextPageKey ?? 0 + state.products.length;
+                  final nextPageKey = (pagingController.nextPageKey ?? 0) + state.products.length;
                   pagingController.appendPage(state.products, nextPageKey);
                 }
                 if (refreshController.isRefresh) {

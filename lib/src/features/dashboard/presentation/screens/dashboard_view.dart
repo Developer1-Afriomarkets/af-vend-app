@@ -52,6 +52,15 @@ class DashboardView extends StatelessWidget {
                 const StoreSettingsRoute(),
               ];
               break;
+            case AppScope.intern:
+              routes = [
+                const DashboardOverviewRoute(),
+                const ProductsRoute(),
+                const ShippingRoute(),
+                const OrdersRoute(),
+                const StoreSettingsRoute(),
+              ];
+              break;
             case AppScope.admin:
               routes = [
                 const DashboardOverviewRoute(),
@@ -153,6 +162,18 @@ class DashboardView extends StatelessWidget {
                   tab4Icon = Icons.location_on_outlined;
                   tab5Label = 'Profile';
                   tab5Icon = Icons.account_circle_outlined;
+                  break;
+                case AppScope.intern:
+                  tab1Label = 'Growth BI';
+                  tab1Icon = Icons.school_rounded;
+                  tab2Label = 'Catalog QA';
+                  tab2Icon = Icons.fact_check_outlined;
+                  centerTooltip = 'Tariffs & Rates';
+                  centerIcon = Icons.calculate_outlined;
+                  tab4Label = 'Orders';
+                  tab4Icon = Icons.receipt_long_outlined;
+                  tab5Label = 'Profile';
+                  tab5Icon = Icons.tune_rounded;
                   break;
                 case AppScope.admin:
                   tab1Label = 'HQ';

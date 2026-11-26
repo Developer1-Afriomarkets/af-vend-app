@@ -62,7 +62,7 @@ class _PickGroupsViewState extends State<PickGroupsView> {
               pagingController.appendLastPage(state.groups);
             } else {
               final nextPageKey =
-                  pagingController.nextPageKey ?? 0 + state.groups.length;
+                  (pagingController.nextPageKey ?? 0) + state.groups.length;
               pagingController.appendPage(state.groups, nextPageKey);
             }
           },

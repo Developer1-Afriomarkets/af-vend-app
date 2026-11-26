@@ -1,5 +1,7 @@
 import 'package:medusa_admin/src/core/services/app_scope_service.dart';
 import 'package:medusa_admin/src/features/dashboard/presentation/widgets/scope_switcher_sheet.dart';
+import 'package:medusa_admin/src/features/haggle/presentation/screens/haggle_desk_view.dart';
+import 'package:medusa_admin/src/features/intern/presentation/screens/intern_workspace_view.dart';
 import 'package:adaptive_dialog/adaptive_dialog.dart';
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/cupertino.dart';
@@ -31,25 +33,44 @@ class AppDrawer extends StatefulWidget {
 class _AppDrawerState extends State<AppDrawer> {
   @override
   Widget build(BuildContext context) {
-    int getRouteIndex(PageRouteInfo route) {
-      if (route is DashboardOverviewRoute) return 0;
-      if (route is OrdersRoute) return 1;
-      if (route is DraftOrdersRoute) return 2;
-      if (route is ProductsRoute) return 3;
-      if (route is CollectionsRoute) return 4;
-      if (route is CategoriesRoute) return 5;
-      if (route is InventoryRoute) return 6;
-      if (route is ReservationsRoute) return 7;
-      if (route is CustomersRoute) return 8;
-      if (route is GroupsRoute) return 9;
-      if (route is PromotionsRoute) return 10;
-      if (route is CampaignsRoute) return 11;
-      if (route is PricingRoute) return 12;
-      if (route is StoreSettingsRoute) return 13;
-      if (route is AppSettingsRoute) return 14;
-      if (route is PickupRequestsRoute) return 15;
-      if (route is DeliveriesRoute) return 16;
-      return 0;
+    int _tabIndexForScope(AppScope scope, PageRouteInfo route) {
+      switch (scope) {
+        case AppScope.vendor:
+          if (route is DashboardOverviewRoute) return 0;
+          if (route is OrdersRoute) return 1;
+          if (route is PickupRequestsDeliveriesRoute) return 2;
+          if (route is ProductsRoute) return 3;
+          if (route is StoreSettingsRoute) return 4;
+          return -1;
+        case AppScope.logistics:
+          if (route is DashboardOverviewRoute) return 0;
+          if (route is PickupRequestsRoute) return 1;
+          if (route is DeliveriesRoute) return 2;
+          if (route is PickupRequestsDeliveriesRoute) return 3;
+          if (route is StoreSettingsRoute) return 4;
+          return -1;
+        case AppScope.rider:
+          if (route is DashboardOverviewRoute) return 0;
+          if (route is DeliveriesRoute) return 1;
+          if (route is PickupRequestsRoute) return 2;
+          if (route is PickupRequestsDeliveriesRoute) return 3;
+          if (route is StoreSettingsRoute) return 4;
+          return -1;
+        case AppScope.intern:
+          if (route is DashboardOverviewRoute) return 0;
+          if (route is ProductsRoute) return 1;
+          if (route is ShippingRoute) return 2;
+          if (route is OrdersRoute) return 3;
+          if (route is StoreSettingsRoute) return 4;
+          return -1;
+        case AppScope.admin:
+          if (route is DashboardOverviewRoute) return 0;
+          if (route is OrdersRoute) return 1;
+          if (route is DeliveriesRoute) return 2;
+          if (route is ProductsRoute) return 3;
+          if (route is StoreSettingsRoute) return 4;
+          return -1;
+      }
     }
 
     final packageInfo = PreferenceService.packageInfo;
@@ -82,6 +103,16 @@ class _AppDrawerState extends State<AppDrawer> {
               label: 'Promotions',
               route: PromotionsRoute(),
             ),
+            DrawerDestination(
+              icon: const Icon(Icons.handshake_outlined),
+              label: 'Live Haggle Desk',
+              onTap: () {
+                context.closeDrawer();
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const HaggleDeskView()),
+                );
+              },
+            ),
             const DrawerDestination.divider(),
             DrawerDestination(
               icon: const Icon(CupertinoIcons.cube_box),
@@ -92,6 +123,11 @@ class _AppDrawerState extends State<AppDrawer> {
               icon: const Icon(Icons.local_shipping),
               label: 'Deliveries',
               route: DeliveriesRoute(),
+            ),
+            const DrawerDestination(
+              icon: Icon(Icons.calculate_outlined),
+              label: 'Shipping & Tariffs',
+              route: ShippingRoute(),
             ),
             const DrawerDestination.divider(),
             const DrawerDestination(
@@ -126,6 +162,11 @@ class _AppDrawerState extends State<AppDrawer> {
               icon: const Icon(Icons.local_shipping_rounded),
               label: 'Shipments & Manifest',
               route: DeliveriesRoute(),
+            ),
+            const DrawerDestination(
+              icon: Icon(Icons.calculate_outlined),
+              label: 'Dynamic Shipping Rates',
+              route: ShippingRoute(),
             ),
             const DrawerDestination.divider(),
             const DrawerDestination(
@@ -173,6 +214,40 @@ class _AppDrawerState extends State<AppDrawer> {
               onTap: () => _signOut(context),
             ),
           ];
+        case AppScope.intern:
+          return [
+            const DrawerDestination(
+              icon: Icon(Icons.dashboard_outlined),
+              label: 'Intern Overview',
+              route: DashboardOverviewRoute(),
+            ),
+            DrawerDestination(
+              icon: const Icon(Icons.school_rounded),
+              label: 'Intern & Growth BI Studio',
+              onTap: () {
+                context.closeDrawer();
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const InternWorkspaceView()),
+                );
+              },
+            ),
+            const DrawerDestination(
+              icon: Icon(MedusaIcons.tag),
+              label: 'Catalog QA',
+              route: ProductsRoute(),
+            ),
+            const DrawerDestination.divider(),
+            const DrawerDestination(
+              icon: Icon(CupertinoIcons.settings),
+              label: 'App Settings',
+              route: AppSettingsRoute(),
+            ),
+            DrawerDestination(
+              icon: const Icon(Icons.logout, color: Colors.red),
+              label: 'Sign Out',
+              onTap: () => _signOut(context),
+            ),
+          ];
         case AppScope.admin:
           return [
             const DrawerDestination(
@@ -195,6 +270,26 @@ class _AppDrawerState extends State<AppDrawer> {
               label: 'Promotions',
               route: PromotionsRoute(),
             ),
+            DrawerDestination(
+              icon: const Icon(Icons.handshake_outlined),
+              label: 'Live Haggle Desk',
+              onTap: () {
+                context.closeDrawer();
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const HaggleDeskView()),
+                );
+              },
+            ),
+            DrawerDestination(
+              icon: const Icon(Icons.school_rounded),
+              label: 'Intern & Growth BI Studio',
+              onTap: () {
+                context.closeDrawer();
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const InternWorkspaceView()),
+                );
+              },
+            ),
             const DrawerDestination.divider(),
             DrawerDestination(
               icon: const Icon(CupertinoIcons.cube_box),
@@ -205,6 +300,11 @@ class _AppDrawerState extends State<AppDrawer> {
               icon: const Icon(Icons.local_shipping),
               label: 'All Deliveries',
               route: DeliveriesRoute(),
+            ),
+            const DrawerDestination(
+              icon: Icon(Icons.calculate_outlined),
+              label: 'Dynamic Shipping & Tariffs',
+              route: ShippingRoute(),
             ),
             const DrawerDestination.divider(),
             const DrawerDestination(
@@ -247,9 +347,10 @@ Widget _divider() => Padding(
             await AuthPreferenceService.instance.clearLoginData();
             await AuthPreferenceService.instance.clearExportFiles();
             await AuthPreferenceService.instance.clearLoginKey();
+            await AppScopeService.reset();
             await dismissLoading();
             if (context.mounted) {
-              context.router.replaceAll([SplashRoute(fromLogout: true)]);
+              context.router.replaceAll([const AuthenticationRoute()]);
             }
           },
           error: (e) {
@@ -432,8 +533,12 @@ Widget _divider() => Padding(
                                 }
                                 if (e.route != null) {
                                   context.closeDrawer();
-                                  final routeIndex = getRouteIndex(e.route!);
-                                  context.tabsRouter.setActiveIndex(routeIndex);
+                                  final tabIdx = _tabIndexForScope(activeScope, e.route!);
+                                  if (tabIdx >= 0) {
+                                    context.tabsRouter.setActiveIndex(tabIdx);
+                                  } else {
+                                    context.router.push(e.route!);
+                                  }
                                 }
                               },
                               borderRadius: BorderRadius.circular(12),
@@ -555,7 +660,6 @@ void _signOut(BuildContext context) async {
     (value) async {
       if (value == OkCancelResult.ok && context.mounted) {
         context.read<AuthenticationBloc>().add(const AuthenticationEvent.logOut());
-        if (context.mounted) { context.router.replaceAll([const AuthenticationRoute()]); }
       }
     },
   );

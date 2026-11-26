@@ -71,7 +71,7 @@ class _MedusaSearchViewState extends State<MedusaSearchView> {
                 pagingController.appendLastPage(r.items);
               } else {
                 final nextPageKey =
-                    pagingController.nextPageKey ?? 1 + r.items.length;
+                    (pagingController.nextPageKey ?? 0) + r.items.length;
                 pagingController.appendPage(r.items, nextPageKey);
               }
             },

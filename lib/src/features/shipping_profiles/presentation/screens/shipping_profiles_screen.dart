@@ -72,7 +72,7 @@ class _ShippingProfilesScreenState extends State<ShippingProfilesScreen> {
                 if (isLastPage) {
                   pagingController.appendLastPage(profiles);
                 } else {
-                  final nextPageKey = pagingController.nextPageKey ?? 0 + profiles.length;
+                  final nextPageKey = (pagingController.nextPageKey ?? 0) + profiles.length;
                   pagingController.appendPage(profiles, nextPageKey);
                 }
                 if (refreshController.isRefresh) {

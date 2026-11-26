@@ -94,15 +94,20 @@ class AuthenticationUseCase {
             lastName: u.lastName,
           );
           final userMeta = Map<String, dynamic>.from(u.metadata ?? {});
+          userMeta['user_id'] = u.id;
+          userMeta['email'] = u.email;
           await AppScopeService.setUserMetadata(
             userMeta,
             u.role.name,
           );
+          AppScopeService.updateAllowedScopesFromUser(_lastAuthenticatedUser);
           try {
             final authMe = await _medusav1.dio.get('/admin/auth');
             if (authMe.data is Map && authMe.data['user'] is Map) {
               final raw = authMe.data['user'] as Map<String, dynamic>;
               final meta = Map<String, dynamic>.from(raw['metadata'] ?? {});
+              if (raw['id'] != null) meta['user_id'] = raw['id'];
+              if (raw['email'] != null) meta['email'] = raw['email'];
               if (raw['store_id'] != null && !meta.containsKey('store_id')) {
                 meta['store_id'] = raw['store_id'];
               }
@@ -173,24 +178,41 @@ class AuthenticationUseCase {
       await _securePrefs.delete(key: AppConstants.cookieKey);
       await _securePrefs.delete(key: AppConstants.tokenKey);
       await _securePrefs.delete(key: AppConstants.supabaseTokenKey);
+      await _securePrefs.delete(key: AppConstants.passwordKey);
       _medusav1.dio.options.headers.remove('Authorization');
+      _medusav1.dio.options.headers.remove('Cookie');
+      _medusav1.dio.options.headers.remove('sb-access-token');
+      _medusav1.dio.options.headers.remove('x-medusa-access-token');
       _medusav1.setCookieToken('');
       _medusav1.setApiKey('');
 
+      // Always sign out of Supabase cleanly regardless of authType
+      try {
+        await sb.Supabase.instance.client.auth.signOut();
+      } catch (e) {
+        log('Supabase signOut non-fatal error: $e');
+      }
+
+      // Always reset active scope & cached metadata
+      await AppScopeService.reset();
+
       if (medusaApiVersion == MedusaApiVersion.v1) {
-        final authType = AuthPreferenceService.authTypeGetter;
-        if (authType == AuthenticationType.supabase) {
-           await sb.Supabase.instance.client.auth.signOut();
-           return const Success(DeleteSessionRes(success: true));
-        }
         try {
-          await _medusav1.admin.auth.deleteSession();
-        } catch (_) {}
+          await _medusav1.dio.delete('/admin/auth/session');
+        } catch (_) {
+          try {
+            await _medusav1.admin.auth.deleteSession();
+          } catch (_) {}
+        }
         return const Success(DeleteSessionRes(success: true));
       }
 
-      final result = await _authenticationRepository.logout();
-      return Success(result);
+      try {
+        final result = await _authenticationRepository.logout();
+        return Success(result);
+      } catch (_) {
+        return const Success(DeleteSessionRes(success: true));
+      }
 
     } on DioException catch (e) {
       return Error(MedusaError.fromHttp(

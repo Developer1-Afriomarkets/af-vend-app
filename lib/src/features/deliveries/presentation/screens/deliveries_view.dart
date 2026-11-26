@@ -57,10 +57,32 @@ class _DeliveriesViewState extends State<DeliveriesView> {
     setState(() => isLoading = true);
     try {
       final orgId = AppScopeService.currentLogisticsOrgId;
-      final isLogistics = AppScopeService.activeScope == AppScope.logistics;
-      final delQuery = (isLogistics && orgId != null && orgId.isNotEmpty)
-          ? supabase.from('deliveries').select('*').eq('logistics_org_id', orgId).order('created_at', ascending: false)
-          : supabase.from('deliveries').select('*').order('created_at', ascending: false);
+      final scope = AppScopeService.activeScope;
+      final myId = _currentUserId ?? AppScopeService.currentUserId;
+
+      final Future<dynamic> delQuery;
+      if ((scope == AppScope.logistics || scope == AppScope.rider) &&
+          orgId != null &&
+          orgId.isNotEmpty) {
+        delQuery = supabase
+            .from('deliveries')
+            .select('*')
+            .eq('logistics_org_id', orgId)
+            .order('created_at', ascending: false);
+      } else if (scope == AppScope.vendor && myId != null && myId.isNotEmpty) {
+        delQuery = supabase
+            .from('deliveries')
+            .select('*')
+            .eq('vendor_id', myId)
+            .order('created_at', ascending: false);
+      } else if (scope == AppScope.admin) {
+        delQuery = supabase
+            .from('deliveries')
+            .select('*')
+            .order('created_at', ascending: false);
+      } else {
+        delQuery = Future.value(<Map<String, dynamic>>[]);
+      }
 
       final results = await Future.wait([
         delQuery,
@@ -129,31 +151,33 @@ class _DeliveriesViewState extends State<DeliveriesView> {
           }
         }
 
-        // Scope-based multitenancy filtering
+        // Strict tenant isolation — Vendors & Logistics Orgs cannot untoggle into other tenants' rows
         if (activeScope == AppScope.vendor) {
-          if (filterByMyStore && myId != null) {
+          final uid = myId ?? AppScopeService.currentUserId;
+          if (uid != null && uid.isNotEmpty) {
             final vendorId = del['vendor_id']?.toString();
-            if (vendorId != myId) {
+            if (vendorId != uid) {
               return false;
             }
           }
         } else if (activeScope == AppScope.logistics) {
-          if (filterMyOrgOnly) {
-            final orgId = AppScopeService.currentLogisticsOrgId;
-            final delOrgId = del['logistics_org_id']?.toString();
-            // A logistics org must strictly see only deliveries assigned to its organization
-            if (orgId != null && orgId.isNotEmpty) {
-              if (delOrgId != orgId) {
-                return false;
-              }
-            }
+          final orgId = AppScopeService.currentLogisticsOrgId;
+          final delOrgId = del['logistics_org_id']?.toString();
+          if (orgId == null || orgId.isEmpty || delOrgId != orgId) {
+            return false;
           }
         } else if (activeScope == AppScope.rider) {
-          if (filterAssignedToMe && myId != null) {
+          final orgId = AppScopeService.currentLogisticsOrgId;
+          final delOrgId = del['logistics_org_id']?.toString();
+          if (orgId != null && orgId.isNotEmpty && delOrgId != orgId) {
+            return false;
+          }
+          if (filterAssignedToMe && (myId ?? AppScopeService.currentUserId) != null) {
+            final uid = myId ?? AppScopeService.currentUserId;
             final driverId = del['driver']?.toString();
             final driverName = del['driver_name']?.toString().toLowerCase() ?? '';
             final myName = AppScopeService.displayName.toLowerCase();
-            final isAssignedToMe = (driverId == myId) ||
+            final isAssignedToMe = (driverId == uid) ||
                 (myName.isNotEmpty && driverName.isNotEmpty && (driverName == myName || driverName.contains(myName) || myName.contains(driverName)));
             if (!isAssignedToMe) {
               return false;

@@ -60,7 +60,7 @@ class _CampaignsViewState extends State<CampaignsView> {
             if (isLastPage) {
               pagingController.appendLastPage(campaigns);
             } else {
-              final nextPageKey = pagingController.nextPageKey ?? 0 + campaigns.length;
+              final nextPageKey = (pagingController.nextPageKey ?? 0) + campaigns.length;
               pagingController.appendPage(campaigns, nextPageKey);
             }
             if (refreshController.isRefresh) {

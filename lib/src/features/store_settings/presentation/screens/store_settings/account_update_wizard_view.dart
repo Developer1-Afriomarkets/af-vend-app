@@ -57,26 +57,141 @@ class _AccountUpdateWizardViewState extends State<AccountUpdateWizardView> {
     'Osun', 'Oyo', 'Plateau', 'Rivers', 'Sokoto', 'Taraba', 'Yobe', 'Zamfara'
   ];
 
-  final List<String> _popularMarkets = [
-    'Balogun Market',
-    'Alaba International Market',
-    'Computer Village Ikeja',
-    'Trade Fair Complex',
-    'Tejuosho Market Yaba',
-    'Ariaria International Market Aba',
-    'Main Market Onitsha',
-    'Bodija Market Ibadan',
-    'Wuse Market Abuja',
-    'Garki Model Market Abuja',
-    'Dugbe Market Ibadan',
-    'Oil Mill Market Port Harcourt',
-    'Mile 1 Market Port Harcourt',
-    'Singa Market Kano',
-    'Kurmi Market Kano',
-    'Other (Specify Below)'
-  ];
+  
+  static const Map<String, List<String>> _stateMarketsMap = {
+    'Enugu': [
+      'Ogbete Main Market',
+      'New Market (Enugu)',
+      'Kenyatta Market',
+      'Artisan Market',
+      'Abakpa Market',
+      'Mayor Market',
+    ],
+    'Lagos': [
+      'Balogun Market',
+      'Alaba International Market',
+      'Computer Village Ikeja',
+      'Trade Fair Complex',
+      'Tejuosho Market Yaba',
+      'Idumota Market',
+      'Oshodi Market',
+      'Mile 12 Market',
+      'Jankara Market',
+    ],
+    'Anambra': [
+      'Main Market Onitsha',
+      'Eke Awka Market',
+      'Relief Market Onitsha',
+      'Bridge Head Market',
+      'Nnewi Auto Parts Market',
+      'Ose Okwodu Market',
+    ],
+    'Abia': [
+      'Ariaria International Market Aba',
+      'Eziukwu (Cemetery) Market Aba',
+      'Tenant by Asa Road Mini Market Aba',
+      'Ahia Ohuru (New Market) Aba',
+      'Ubani Market Umuahia',
+    ],
+    'Rivers': [
+      'Mile 1 Market Port Harcourt',
+      'Mile 3 Market Port Harcourt',
+      'Oil Mill Market Port Harcourt',
+      'Trans-Amadi Market',
+      'Slaughter Market',
+      'Choba Market',
+    ],
+    'Kano': [
+      'Kurmi Market Kano',
+      'Sabon Gari Market Kano',
+      'Kantin Kwari Market Kano',
+      'Dawanau Grains Market',
+      'Yankura Market Kano',
+      'Singa Market Kano',
+    ],
+    'FCT - Abuja': [
+      'Wuse Market Abuja',
+      'Garki Model Market Abuja',
+      'Utako Market',
+      'Karu Market',
+      'Gudu Market',
+      'Kubwa Village Market',
+    ],
+    'Oyo': [
+      'Bodija Market Ibadan',
+      'Gbagi Market Ibadan',
+      'Dugbe Market Ibadan',
+      'Oja Oba Market Ibadan',
+      'Aleshinloye Market Ibadan',
+    ],
+    'Kaduna': [
+      'Kaduna Central Market (Sheikh Gumi)',
+      'Kawo Market',
+      'Kasuwan Barci',
+      'Station Market',
+    ],
+    'Imo': [
+      'Eke Ukwu Owerri Market',
+      'Relief Market Owerri',
+      'Alaba International Market Owerri',
+      'Timber Market Naze',
+    ],
+    'Delta': [
+      'Ogbeogonogo Market Asaba',
+      'Main Market Warri',
+      'Igbudu Market Warri',
+      'Midwifery Market Okpanam',
+    ],
+    'Edo': [
+      'Oba Market Benin',
+      'New Benin Market',
+      'Uselu Market',
+      'Santana Market',
+    ],
+    'Ogun': [
+      'Kuto Market Abeokuta',
+      'Lafenwa Market',
+      'Sagamu International Market',
+      'Oja Ota',
+    ],
+    'Akwa Ibom': [
+      'Itam Market Uyo',
+      'Akpan Andem Market Uyo',
+      'Urua Ikpa',
+    ],
+    'Cross River': [
+      'Watt Market Calabar',
+      'Marian Market Calabar',
+      'Ika Ika Oqua Market',
+    ],
+    'Ebonyi': [
+      'Abakaliki International Market',
+      'Meat Market Abakaliki',
+      'Kpirikpiri Market',
+    ],
+    'Benue': [
+      'Wurukum Market Makurdi',
+      'Modern Market Makurdi',
+      'Wadata Market',
+    ],
+    'Plateau': [
+      'Jos Main Market',
+      'Terminus Market Jos',
+      'Bukuru Market',
+      'Katako Market',
+    ],
+    'Nasarawa': [
+      'Lafia Modern Market',
+      'Mararaba Market',
+      'Keffi Main Market',
+    ],
+  };
 
-  @override
+  List<String> get _currentMarketsForState {
+    final markets = _stateMarketsMap[_selectedState] ?? [];
+    return [...markets, 'Other (Specify Below)'];
+  }
+@override
   void initState() {
     super.initState();
     _loadExistingProfile();
@@ -130,7 +245,7 @@ class _AccountUpdateWizardViewState extends State<AccountUpdateWizardView> {
         if (storeMeta['address'] != null) _streetAddressCtrl.text = storeMeta['address'].toString();
         if (storeMeta['market'] != null) {
           final m = storeMeta['market'].toString();
-          if (_popularMarkets.contains(m)) {
+          if (_currentMarketsForState.contains(m)) {
             _selectedMarket = m;
           } else {
             _selectedMarket = 'Other (Specify Below)';
@@ -453,7 +568,15 @@ class _AccountUpdateWizardViewState extends State<AccountUpdateWizardView> {
           value: _selectedState,
           items: _nigerianStates,
           onChanged: (val) {
-            if (val != null) setState(() => _selectedState = val);
+            if (val != null) {
+              setState(() {
+                _selectedState = val;
+                final available = _currentMarketsForState;
+                if (!available.contains(_selectedMarket)) {
+                  _selectedMarket = available.first;
+                }
+              });
+            }
           },
         ),
         const Gap(14),
@@ -486,7 +609,7 @@ class _AccountUpdateWizardViewState extends State<AccountUpdateWizardView> {
           label: 'Commercial Market',
           icon: LucideIcons.shoppingBag,
           value: _selectedMarket,
-          items: _popularMarkets,
+          items: _currentMarketsForState,
           onChanged: (val) {
             if (val != null) setState(() => _selectedMarket = val);
           },

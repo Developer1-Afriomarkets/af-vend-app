@@ -71,7 +71,7 @@ class _DraftOrdersViewState extends State<DraftOrdersView> {
               pagingController.appendLastPage(state.draftOrders);
             } else {
               final nextPageKey =
-                  pagingController.nextPageKey ?? 0 + state.draftOrders.length;
+                  (pagingController.nextPageKey ?? 0) + state.draftOrders.length;
               pagingController.appendPage(state.draftOrders, nextPageKey);
             }
             if (smartRefresherCtrl.isRefresh) {

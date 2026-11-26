@@ -24,19 +24,20 @@ class AppConstants {
   static const String useAndroidPickerKey = 'useAndroidPicker';
   static const String searchHistoryKey = 'searchHistory';
   // static const String flutterVersion = 'stable 3.19.3';
-  static const String copyright = '© 2022 - 2024';
-  static const String author = 'Mohammed Ragheb';
+  static const String copyright = '© 2026 Afriomarkets';
+  static const String author = 'L.M AFRO TECHNOLOGIES LTD';
   static const int noInternetCode = 503;
   static const String noInternetMessage =
       'Check your internet connection and try again.';
   static const String unauthorizedMessage =
       'These credentials do not match our records.';
   static const String noInternetType = 'no_internet';
-  static const String license = 'MIT License';
+  static const String license = 'Proprietary - All Rights Reserved';
+  static const String website = 'https://afriomarkets.com';
   static const String githubLink =
-      'https://github.com/mllrr96/Medusa-Admin-Flutter';
+      'https://afriomarkets.com';
   static const String githubReleasesLink =
-      'https://api.github.com/repos/mllrr96/Medusa-Admin-Flutter/releases';
+      'https://afriomarkets.com';
 
   // Change this to your backend url
   // This is optional since you can easily change it from the app

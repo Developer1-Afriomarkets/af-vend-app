@@ -69,7 +69,7 @@ class _InvitesViewState extends State<InvitesView> {
                 if (isLastPage) {
                   pagingController.appendLastPage(state.invites);
                 } else {
-                  final nextPageKey = pagingController.nextPageKey ?? 0 + state.invites.length;
+                  final nextPageKey = (pagingController.nextPageKey ?? 0) + state.invites.length;
                   pagingController.appendPage(state.invites, nextPageKey);
                 }
                 if (refreshController.isRefresh) {

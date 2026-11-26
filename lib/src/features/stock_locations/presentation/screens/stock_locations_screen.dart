@@ -72,7 +72,7 @@ class _StockLocationsScreenState extends State<StockLocationsScreen> {
                 if (isLastPage) {
                   pagingController.appendLastPage(stockLocations);
                 } else {
-                  final nextPageKey = pagingController.nextPageKey ?? 0 + stockLocations.length;
+                  final nextPageKey = (pagingController.nextPageKey ?? 0) + stockLocations.length;
                   pagingController.appendPage(stockLocations, nextPageKey);
                 }
                 if (refreshController.isRefresh) {

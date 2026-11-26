@@ -75,7 +75,7 @@ class _GroupsViewState extends State<GroupsView> {
             if (isLastPage) {
               pagingController.appendLastPage(state.groups);
             } else {
-              final nextPageKey = pagingController.nextPageKey ?? 0 + state.groups.length;
+              final nextPageKey = (pagingController.nextPageKey ?? 0) + state.groups.length;
               pagingController.appendPage(state.groups, nextPageKey);
             }
             if (refreshController.isRefresh) {

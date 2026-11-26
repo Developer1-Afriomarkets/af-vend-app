@@ -81,7 +81,7 @@ class _CustomerDetailsViewState extends State<CustomerDetailsView> {
                 if (isLastPage) {
                   pagingController.appendLastPage(state.orders);
                 } else {
-                  final nextPageKey = pagingController.nextPageKey ?? 0 + state.orders.length;
+                  final nextPageKey = (pagingController.nextPageKey ?? 0) + state.orders.length;
                   pagingController.appendPage(state.orders, nextPageKey);
                 }
               },

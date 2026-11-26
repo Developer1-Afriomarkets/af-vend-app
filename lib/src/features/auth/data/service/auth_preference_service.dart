@@ -163,21 +163,11 @@ class AuthPreferenceService {
 
   Future<void> clearLoginKey({bool excludeToken = false}) async {
     try {
-      switch (_authPreference.authType) {
-        case AuthenticationType.cookie:
-          await _securePrefs.delete(key: AppConstants.cookieKey);
-          break;
-        case AuthenticationType.jwt:
-          await _securePrefs.delete(key: AppConstants.jwtKey);
-          break;
-        case AuthenticationType.token:
-          if (!excludeToken) {
-            await _securePrefs.delete(key: AppConstants.tokenKey);
-          }
-          break;
-        case AuthenticationType.supabase:
-          await _securePrefs.delete(key: AppConstants.supabaseTokenKey);
-          break;
+      await _securePrefs.delete(key: AppConstants.cookieKey);
+      await _securePrefs.delete(key: AppConstants.jwtKey);
+      await _securePrefs.delete(key: AppConstants.supabaseTokenKey);
+      if (!excludeToken) {
+        await _securePrefs.delete(key: AppConstants.tokenKey);
       }
       _isAuthenticated = false;
     } catch (e) {
@@ -188,7 +178,10 @@ class AuthPreferenceService {
   Future<void> clearExportFiles() async {
     try {
       Directory dir = await getApplicationDocumentsDirectory();
-      await Directory('${dir.path}/exports').delete(recursive: true);
+      final exportDir = Directory('${dir.path}/exports');
+      if (await exportDir.exists()) {
+        await exportDir.delete(recursive: true);
+      }
     } catch (e) {
       debugPrint(e.toString());
     }
@@ -196,9 +189,27 @@ class AuthPreferenceService {
 
   Future<void> clearUpdateFiles() async {
     try {
-      Directory dir = await getDownloadsDirectory() ??
+      final baseDir = await getDownloadsDirectory() ??
           await getApplicationDocumentsDirectory();
-      await Directory(dir.path).delete(recursive: true);
+      // 1. Remove dedicated temp update subfolder if it exists
+      final updatesSubdir = Directory('${baseDir.path}/afriomarkets_updates');
+      if (await updatesSubdir.exists()) {
+        await updatesSubdir.delete(recursive: true);
+      }
+      // 2. Only delete individual APK temp files matching our app update prefix — NEVER delete user files
+      if (await baseDir.exists()) {
+        await for (final entity in baseDir.list(followLinks: false)) {
+          if (entity is File) {
+            final fileName = entity.uri.pathSegments.isNotEmpty
+                ? entity.uri.pathSegments.last.toLowerCase()
+                : '';
+            if (fileName.startsWith('afriomarkets_update') &&
+                fileName.endsWith('.apk')) {
+              await entity.delete();
+            }
+          }
+        }
+      }
     } catch (e) {
       debugPrint(e.toString());
     }

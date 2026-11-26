@@ -64,7 +64,7 @@ class _SecretApiKeysViewState extends State<SecretApiKeysView> {
             if (isLastPage) {
               pagingController.appendLastPage(state.apiKeys);
             } else {
-              final nextPageKey = pagingController.nextPageKey ?? 0 + state.apiKeys.length;
+              final nextPageKey = (pagingController.nextPageKey ?? 0) + state.apiKeys.length;
               pagingController.appendPage(state.apiKeys, nextPageKey);
             }
             if (refreshController.isRefresh) {

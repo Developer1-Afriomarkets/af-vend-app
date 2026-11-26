@@ -74,7 +74,7 @@ class _PickCustomerViewState extends State<PickCustomerView> {
                 pagingController.appendLastPage(state.customers);
               } else {
                 final nextPageKey =
-                    pagingController.nextPageKey ?? 0 + state.customers.length;
+                    (pagingController.nextPageKey ?? 0) + state.customers.length;
                 pagingController.appendPage(state.customers, nextPageKey);
               }
             },

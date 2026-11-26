@@ -355,8 +355,8 @@ class _SignupWizardViewState extends State<SignupWizardView> {
     final password = _passwordCtrl.text;
     final confirm = _confirmPasswordCtrl.text;
 
-    if (password.isEmpty || password.length < 6) {
-      context.showSnackBar('Password must be at least 6 characters');
+    if (password.isEmpty || password.length < 8) {
+      context.showSnackBar('Password must be at least 8 characters');
       return;
     }
     if (password != confirm) {
@@ -438,6 +438,8 @@ class _SignupWizardViewState extends State<SignupWizardView> {
         await AppScopeService.setScope(AppScope.logistics);
       } else if (_accountType == 'logistics_staff') {
         await AppScopeService.setScope(AppScope.rider);
+      } else if (_accountType == 'intern') {
+        await AppScopeService.setScope(AppScope.intern);
       } else {
         await AppScopeService.setScope(AppScope.vendor);
       }
@@ -856,7 +858,7 @@ class _SignupWizardViewState extends State<SignupWizardView> {
               controller: _passwordCtrl,
               obscureText: true,
               decoration: const InputDecoration(
-                  hintText: 'At least 6 characters',
+                  hintText: 'At least 8 characters',
                   border: OutlineInputBorder())),
           const Gap(16),
           _lbl('Confirm Password *'),

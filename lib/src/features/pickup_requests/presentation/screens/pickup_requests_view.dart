@@ -167,13 +167,13 @@ class _PickupRequestsViewState extends State<PickupRequestsView> {
         title: Text('Pickup Requests', style: GoogleFonts.comfortaa(fontWeight: FontWeight.bold)),
       ),
       body: _buildContent(context),
-      floatingActionButton: _buildFab(),
+      floatingActionButton: _buildFab(heroTag: 'create_pickup_request_fab_scaffold'),
     );
   }
 
-  Widget _buildFab() {
+  Widget _buildFab({required String heroTag}) {
     return FloatingActionButton.extended(
-      heroTag: 'create_pickup_request_fab',
+      heroTag: heroTag,
       onPressed: () async {
         final res = await context.pushRoute(AddUpdatePickupRequestRoute());
         if (res == true) _fetchPickupRequests();
@@ -301,11 +301,12 @@ class _PickupRequestsViewState extends State<PickupRequestsView> {
               const Gap(70), // Bottom padding for FAB
             ],
           ),
-          Positioned(
-            right: 16,
-            bottom: 16,
-            child: _buildFab(),
-          ),
+          if (widget.isNested)
+            Positioned(
+              right: 16,
+              bottom: 16,
+              child: _buildFab(heroTag: 'create_pickup_request_fab_nested'),
+            ),
         ],
       ),
     );

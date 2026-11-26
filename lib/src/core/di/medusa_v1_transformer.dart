@@ -154,10 +154,17 @@ class MedusaV1ResponseTransformer extends Interceptor {
       if (data is Map) {
         final email = data['email'] ?? data['user'];
         final role = data['role'] ?? 'member';
-        options.data = {
+        final invitePayload = <String, dynamic>{
           'user': email,
           'role': role,
         };
+        if (data['scope'] != null) invitePayload['scope'] = data['scope'];
+        if (data['logistics_org_id'] != null) {
+          invitePayload['logistics_org_id'] = data['logistics_org_id'];
+        }
+        if (data['store_id'] != null) invitePayload['store_id'] = data['store_id'];
+        if (data['metadata'] is Map) invitePayload['metadata'] = data['metadata'];
+        options.data = invitePayload;
         debugPrint('[V1Transformer] Transformed invite payload for Medusa V1: ${options.data}');
       }
     }
@@ -200,7 +207,6 @@ class MedusaV1ResponseTransformer extends Interceptor {
         final Map productData = data.containsKey('product') 
             ? (data['product'] as Map) 
             : data;
-        productData.remove('variants');
         _normalizeProductPayload(productData, isUpdate: true);
         options.data = productData; // Medusa V1 expects flat payload
       }
@@ -393,11 +399,25 @@ class MedusaV1ResponseTransformer extends Interceptor {
 
     // V2 → V1 path rewrite: Cancel fulfillment
     // V2 uses DELETE /admin/orders/:id/fulfillments/:fid/cancel
-    // V1 uses POST /admin/orders/:id/fulfillments/:fid/cancel (same path, ignore)
+    // V1 uses POST /admin/orders/:id/fulfillments/:fid/cancel
     final cancelFulfillmentRegex = RegExp(r'^/admin/orders/[^/]+/fulfillments/[^/]+/cancel$');
-    if (cancelFulfillmentRegex.hasMatch(path) && options.method == 'POST') {
-      // V1 also uses POST for cancel — already correct, no rewrite needed
-      debugPrint('[V1Transformer] Fulfillment cancel path OK: $path');
+    if (cancelFulfillmentRegex.hasMatch(path) && options.method == 'DELETE') {
+      options.method = 'POST';
+      debugPrint('[V1Transformer] Rewrote DELETE cancel fulfillment to POST: $path');
+    }
+
+    // V2 → V1 path rewrite: Capture payment
+    final capturePaymentRegex = RegExp(r'^/admin/orders/([^/]+)/payments/[^/]+/capture$');
+    final captureMatch = capturePaymentRegex.firstMatch(path);
+    if (captureMatch != null && options.method == 'POST') {
+      options.path = '/admin/orders/${captureMatch.group(1)!}/capture';
+      debugPrint('[V1Transformer] Rewrote payment capture path: ${options.path}');
+    }
+
+    // V2 → V1 path rewrite: Sign out session
+    if ((path == '/auth/session' || path == '/admin/auth/session') && options.method == 'DELETE') {
+      options.path = '/admin/auth';
+      debugPrint('[V1Transformer] Rewrote sign out session path: ${options.path}');
     }
 
     handler.next(options);
@@ -457,64 +477,38 @@ class MedusaV1ResponseTransformer extends Interceptor {
   // ---------------------------------------------------------------------------
 
   void _handleCurrenciesRequest(
-      RequestOptions options, RequestInterceptorHandler handler) {
-    final allCurrencies = [
-      {
-        'code': 'usd',
-        'symbol': '\$',
-        'symbol_native': '\$',
-        'name': 'US Dollar'
-      },
+      RequestOptions options, RequestInterceptorHandler handler) async {
+    final fallbackCurrencies = <Map<String, dynamic>>[
+      {'code': 'ngn', 'symbol': '₦', 'symbol_native': '₦', 'name': 'Nigerian Naira'},
+      {'code': 'ghs', 'symbol': 'GH₵', 'symbol_native': 'GH₵', 'name': 'Ghanaian Cedi'},
+      {'code': 'usd', 'symbol': '\$', 'symbol_native': '\$', 'name': 'US Dollar'},
       {'code': 'eur', 'symbol': '€', 'symbol_native': '€', 'name': 'Euro'},
-      {
-        'code': 'gbp',
-        'symbol': '£',
-        'symbol_native': '£',
-        'name': 'British Pound'
-      },
-      {
-        'code': 'ngn',
-        'symbol': '₦',
-        'symbol_native': '₦',
-        'name': 'Nigerian Naira'
-      },
-      {
-        'code': 'ghs',
-        'symbol': 'GH₵',
-        'symbol_native': 'GH₵',
-        'name': 'Ghanaian Cedi'
-      },
-      {
-        'code': 'cad',
-        'symbol': 'CA\$',
-        'symbol_native': '\$',
-        'name': 'Canadian Dollar'
-      },
-      {
-        'code': 'aud',
-        'symbol': 'A\$',
-        'symbol_native': '\$',
-        'name': 'Australian Dollar'
-      },
-      {
-        'code': 'jpy',
-        'symbol': '¥',
-        'symbol_native': '¥',
-        'name': 'Japanese Yen'
-      },
-      {
-        'code': 'cny',
-        'symbol': 'CN¥',
-        'symbol_native': '¥',
-        'name': 'Chinese Yuan'
-      },
-      {
-        'code': 'inr',
-        'symbol': '₹',
-        'symbol_native': '₹',
-        'name': 'Indian Rupee'
-      },
+      {'code': 'gbp', 'symbol': '£', 'symbol_native': '£', 'name': 'British Pound'},
+      {'code': 'kes', 'symbol': 'KSh', 'symbol_native': 'KSh', 'name': 'Kenyan Shilling'},
+      {'code': 'zar', 'symbol': 'R', 'symbol_native': 'R', 'name': 'South African Rand'},
+      {'code': 'xof', 'symbol': 'CFA', 'symbol_native': 'CFA', 'name': 'West African CFA Franc'},
+      {'code': 'cad', 'symbol': 'CA\$', 'symbol_native': '\$', 'name': 'Canadian Dollar'},
     ];
+
+    List<Map<String, dynamic>> allCurrencies = fallbackCurrencies;
+    try {
+      final authHeaders = await _getAuthHeaders();
+      final internalDio = Dio(BaseOptions(baseUrl: options.baseUrl));
+      internalDio.options.headers.addAll(authHeaders);
+      final liveRes = await internalDio.get('/admin/currencies',
+          queryParameters: {'limit': 100});
+      if (liveRes.data is Map && liveRes.data['currencies'] is List) {
+        final liveList = (liveRes.data['currencies'] as List)
+            .whereType<Map>()
+            .map((e) => Map<String, dynamic>.from(e))
+            .toList();
+        if (liveList.isNotEmpty) {
+          allCurrencies = liveList;
+        }
+      }
+    } catch (e) {
+      debugPrint('[V1Transformer] Live /admin/currencies fetch notice, using fallback: $e');
+    }
 
     List<Map<String, dynamic>> currencies = allCurrencies;
     final hasCodeParam = options.queryParameters.keys.any((k) => k == 'code' || k.startsWith('code[') || k.startsWith('code'));
@@ -725,6 +719,19 @@ class MedusaV1ResponseTransformer extends Interceptor {
           .toList();
     }
 
+    // Preserve and normalize categories ([{ id }]) and shipping profile_id for V1
+    List<Map<String, dynamic>>? normalizedCategories;
+    final rawCategories = data['categories'];
+    if (rawCategories is List && rawCategories.isNotEmpty) {
+      normalizedCategories = rawCategories
+          .map((c) => c is Map ? {'id': c['id'].toString()} : {'id': c.toString()})
+          .where((c) => c['id'] != null && c['id']!.isNotEmpty && c['id'] != 'null')
+          .toList();
+    }
+    final String? preservedProfileId =
+        (data['profile_id'] ?? data['shipping_profile_id'])?.toString();
+    final String? preservedStoreId = data['store_id']?.toString();
+
     // Remove V2 keys that are null or not supported at root in V1
     final keysToRemove = [
       'type_id',
@@ -746,9 +753,18 @@ class MedusaV1ResponseTransformer extends Interceptor {
       data.remove(key);
     }
 
-    // Re-attach normalized sales_channels if we have any
+    // Re-attach normalized V1 relations if present
     if (normalizedSalesChannels != null && normalizedSalesChannels.isNotEmpty) {
       data['sales_channels'] = normalizedSalesChannels;
+    }
+    if (normalizedCategories != null && normalizedCategories.isNotEmpty) {
+      data['categories'] = normalizedCategories;
+    }
+    if (preservedProfileId != null && preservedProfileId.isNotEmpty && preservedProfileId != 'null') {
+      data['profile_id'] = preservedProfileId;
+    }
+    if (preservedStoreId != null && preservedStoreId.isNotEmpty && preservedStoreId != 'null') {
+      data['store_id'] = preservedStoreId;
     }
 
 
@@ -1197,6 +1213,10 @@ class MedusaV1ResponseTransformer extends Interceptor {
       metadataMap['refunded_total'] = map['refunded_total'] ?? 0;
       metadataMap['paid_total'] = map['paid_total'] ?? 0;
       metadataMap['shipping_address'] = map['shipping_address'];
+      if (map['fulfillments'] != null) metadataMap['fulfillments'] = map['fulfillments'];
+      if (map['shipping_methods'] != null) metadataMap['shipping_methods'] = map['shipping_methods'];
+      if (map['payments'] != null) metadataMap['payments'] = map['payments'];
+      if (map['region'] != null) metadataMap['region'] = map['region'];
       map['metadata'] = metadataMap;
 
       // Ensure summary fields exist for V2 display (V1 omits them)

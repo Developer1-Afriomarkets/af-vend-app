@@ -39,14 +39,20 @@ class OrderStatusLabel extends StatelessWidget {
       //   text = 'Require Action';
       //   break;
       case OrderStatus.requested:
-        // TODO: Handle this case.
-        throw UnimplementedError();
+        containerColor = Colors.orange.withValues(alpha: 0.17);
+        textColor = Colors.orange.shade800;
+        text = 'Requested';
+        break;
       case OrderStatus.confirmed:
-        // TODO: Handle this case.
-        throw UnimplementedError();
+        containerColor = Colors.green.withValues(alpha: 0.17);
+        textColor = Colors.green.shade700;
+        text = 'Confirmed';
+        break;
       case OrderStatus.declined:
-        // TODO: Handle this case.
-        throw UnimplementedError();
+        containerColor = Colors.red.withValues(alpha: 0.17);
+        textColor = Colors.redAccent;
+        text = 'Declined';
+        break;
     }
 
     return Container(

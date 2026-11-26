@@ -63,7 +63,7 @@ class _ProductTypeDetailsViewState extends State<ProductTypeDetailsView> {
             if (isLastPage) {
               _pagingController.appendLastPage(state.products);
             } else {
-              final nextPageKey = _pagingController.nextPageKey ?? 0 + state.products.length;
+              final nextPageKey = (_pagingController.nextPageKey ?? 0) + state.products.length;
               _pagingController.appendPage(state.products, nextPageKey);
             }
             if (_refreshController.isRefresh) {

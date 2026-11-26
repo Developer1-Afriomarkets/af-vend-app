@@ -360,6 +360,7 @@ class ScopeSwitcherSheet extends StatelessWidget {
                               }
                             };
                             break;
+                          case AppScope.intern:
                           case AppScope.admin:
                             break;
                         }

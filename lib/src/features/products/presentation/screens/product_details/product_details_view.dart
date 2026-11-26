@@ -8,6 +8,7 @@ import 'package:medusa_admin/src/core/extensions/text_style_extension.dart';
 import 'package:medusa_admin/src/features/products/presentation/bloc/product_crud/product_crud_bloc.dart';
 import 'package:medusa_admin_dart_client/medusa_admin_dart_client_v2.dart';
 import 'package:medusa_admin/src/core/extensions/context_extension.dart';
+import 'package:medusa_admin/src/core/extensions/snack_bar_extension.dart';
 
 import 'components/index.dart';
 
@@ -75,6 +76,17 @@ class _ProductDetailsViewState extends State<ProductDetailsView> {
                             product.status == ProductStatus.published;
                         return TextButton(
                           onPressed: () async {
+                            if (!isPublished) {
+                              final hasPositivePrice = (product.variants ?? []).any(
+                                (v) => (v.prices ?? []).any((p) => (p.amount ?? 0) > 0),
+                              );
+                              if (!hasPositivePrice) {
+                                context.showSnackBar(
+                                  'Cannot publish without pricing: add a variant price (> 0) first.',
+                                );
+                                return;
+                              }
+                            }
                             await showOkCancelAlertDialog(
                               context: context,
                               title: isPublished
@@ -123,7 +135,7 @@ class _ProductDetailsViewState extends State<ProductDetailsView> {
                     },
                     updated: (product) {
                       productCrudBloc.add(
-                          ProductCrudEvent.loadProductVariants(product.id));
+                          ProductCrudEvent.load(product.id));
                     },
                     orElse: () {},
                   );
@@ -161,7 +173,7 @@ class _ProductDetailsViewState extends State<ProductDetailsView> {
                                   child: const Text('Retry'),
                                   onPressed: () {
                                     productCrudBloc.add(
-                                        ProductCrudEvent.loadProductVariants(
+                                        ProductCrudEvent.load(
                                             widget.productId!));
                                   }),
                             ],

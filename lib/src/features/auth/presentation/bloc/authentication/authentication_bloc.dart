@@ -189,7 +189,24 @@ class AuthenticationBloc extends Bloc<AuthenticationEvent, AuthenticationState> 
     Emitter<AuthenticationState> emit,
   ) async {
     emit(const _Loading());
-
+    try {
+      await authenticationUseCase.logout();
+    } catch (e) {
+      log('Logout API/cleanup notice: $e');
+    }
+    try {
+      await authPreferenceService.clearLoginData();
+      await authPreferenceService.clearExportFiles();
+      await authPreferenceService.clearLoginKey();
+      await flutterSecureStorage.delete(key: AppConstants.jwtKey);
+      await flutterSecureStorage.delete(key: AppConstants.cookieKey);
+      await flutterSecureStorage.delete(key: AppConstants.tokenKey);
+      await flutterSecureStorage.delete(key: AppConstants.supabaseTokenKey);
+      await flutterSecureStorage.delete(key: AppConstants.passwordKey);
+      await AppScopeService.reset();
+    } catch (e) {
+      log('Local session wipe notice: $e');
+    }
     authPreferenceService.setIsAuthenticated(false);
     emit(const _LoggedOut());
   }

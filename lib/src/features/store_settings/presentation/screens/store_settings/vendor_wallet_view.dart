@@ -80,8 +80,13 @@ class _VendorWalletViewState extends State<VendorWalletView> with SingleTickerPr
       final walletRes = await dio.get('/admin/vendor/wallet');
       if (walletRes.statusCode == 200 && walletRes.data != null) {
         _walletData = walletRes.data as Map<String, dynamic>;
-        _bankAccount = _walletData?['bankAccount'] as Map<String, dynamic>?;
-        _ledger = (_walletData?['ledger'] as List<dynamic>?) ?? [];
+        _bankAccount = (_walletData?['bankAccount'] as Map<String, dynamic>?) ??
+            (_walletData?['bank_account'] as Map<String, dynamic>?);
+        _ledger = (_walletData?['transactions'] as List<dynamic>?) ??
+            (_walletData?['ledger'] as List<dynamic>?) ??
+            (_walletData?['wallet'] is Map
+                ? (_walletData!['wallet']['transactions'] as List<dynamic>?) ?? []
+                : []);
       }
 
       // Load Payout History
@@ -568,9 +573,10 @@ class _VendorWalletViewState extends State<VendorWalletView> with SingleTickerPr
           )
         else
           ..._ledger.map((item) {
-            final type = item['transaction_type'] ?? 'credit';
+            final type = (item['transaction_type'] ?? item['type'] ?? 'credit').toString();
             final amount = item['amount'] ?? 0;
-            final isCredit = type == 'credit';
+            final currencyCode = (item['currency_code'] ?? item['currency'] ?? 'NGN').toString();
+            final isCredit = type.toLowerCase() == 'credit' || type.toLowerCase() == 'deposit';
             return Card(
               margin: const EdgeInsets.only(bottom: 10),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -584,9 +590,9 @@ class _VendorWalletViewState extends State<VendorWalletView> with SingleTickerPr
                   ),
                 ),
                 title: Text(item['description'] ?? 'Transaction', style: const TextStyle(fontWeight: FontWeight.w600)),
-                subtitle: Text(item['created_at']?.toString().split('T').first ?? ''),
+                subtitle: Text('${item['created_at']?.toString().split('T').first ?? ''} • ${currencyCode.toUpperCase()}'),
                 trailing: Text(
-                  '${isCredit ? "+" : "-"}₦$amount',
+                  '${isCredit ? "+" : "-"}${_getCurrencySymbol(currencyCode)}$amount',
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
                     color: isCredit ? Colors.green.shade700 : Colors.red.shade700,

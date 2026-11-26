@@ -73,7 +73,7 @@ class _ShippingOptionTypesScreenState extends State<ShippingOptionTypesScreen> {
                   pagingController.appendLastPage(shippingOptionTypes);
                 } else {
                   final nextPageKey =
-                      pagingController.nextPageKey ?? 0 + shippingOptionTypes.length;
+                      (pagingController.nextPageKey ?? 0) + shippingOptionTypes.length;
                   pagingController.appendPage(shippingOptionTypes, nextPageKey);
                 }
                 if (refreshController.isRefresh) {

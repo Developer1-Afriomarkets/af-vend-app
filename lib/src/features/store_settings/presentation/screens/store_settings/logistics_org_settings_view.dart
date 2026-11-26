@@ -40,6 +40,7 @@ class _LogisticsOrgSettingsViewState extends State<LogisticsOrgSettingsView> {
   final _zoneInputCtrl = TextEditingController();
 
   String? _orgId;
+  Map<String, dynamic> _existingContactInfo = {};
 
   @override
   void initState() {
@@ -72,10 +73,10 @@ class _LogisticsOrgSettingsViewState extends State<LogisticsOrgSettingsView> {
 
       if (orgId == null || orgId.isEmpty) {
         final meta = AppScopeService.cachedMetadata ?? {};
-        _nameCtrl.text = (meta['logistics_org_name'] ?? meta['company_name'] ?? 'Swift Air').toString();
+        _nameCtrl.text = (meta['logistics_org_name'] ?? meta['company_name'] ?? '').toString();
         _emailCtrl.text = (meta['email'] ?? '').toString();
         _phoneCtrl.text = (meta['phone'] ?? '').toString();
-        _regionCtrl.text = (meta['region'] ?? 'Lagos').toString();
+        _regionCtrl.text = (meta['region'] ?? '').toString();
         setState(() => _isLoading = false);
         return;
       }
@@ -83,7 +84,10 @@ class _LogisticsOrgSettingsViewState extends State<LogisticsOrgSettingsView> {
       final res = await _supabase.from('logistics_orgs').select('*').eq('id', orgId).maybeSingle();
       if (res != null) {
         _nameCtrl.text = (res['name'] ?? '').toString();
-        final contact = res['contact_info'] is Map ? res['contact_info'] as Map<String, dynamic> : <String, dynamic>{};
+        final contact = res['contact_info'] is Map
+            ? Map<String, dynamic>.from(res['contact_info'] as Map)
+            : <String, dynamic>{};
+        _existingContactInfo = contact;
         _emailCtrl.text = (contact['email'] ?? '').toString();
         _phoneCtrl.text = (contact['phone'] ?? '').toString();
         _addressCtrl.text = (contact['address'] ?? '').toString();
@@ -124,7 +128,8 @@ class _LogisticsOrgSettingsViewState extends State<LogisticsOrgSettingsView> {
       final bikes = int.tryParse(_bikesCtrl.text.trim()) ?? 0;
       final trucks = int.tryParse(_trucksCtrl.text.trim()) ?? 0;
 
-      final contactInfo = {
+      final contactInfo = <String, dynamic>{
+        ..._existingContactInfo,
         'email': _emailCtrl.text.trim(),
         'phone': _phoneCtrl.text.trim(),
         'address': _addressCtrl.text.trim(),

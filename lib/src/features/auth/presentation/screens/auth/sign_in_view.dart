@@ -361,29 +361,6 @@ class _SignInViewState extends State<SignInView> {
                                         ),
                                       ],
                                     ),
-                                     const Gap(12.0),
-                                     Hero(
-                                       tag: 'Test Sign In',
-                                       child: OutlinedButton.icon(
-                                         style: OutlinedButton.styleFrom(
-                                           foregroundColor: const Color(0xFF344F16),
-                                           side: const BorderSide(color: Color(0xFF344F16)),
-                                           minimumSize: const Size(double.infinity, 50.0),
-                                           shape: const RoundedRectangleBorder(
-                                             borderRadius: BorderRadius.all(Radius.circular(10.0)),
-                                           ),
-                                         ),
-                                         onPressed: loading
-                                             ? null
-                                             : () async {
-                                                 emailCtrl.text = 'chidi.mgbara@gmail.com';
-                                                 passwordCtrl.text = 'EMMYfinest@123';
-                                                 await _signIn();
-                                               },
-                                         icon: const Icon(Icons.bug_report),
-                                         label: const Text('Test Sign In'),
-                                       ),
-                                     ),
                                   ],
                                 ),
                               ),

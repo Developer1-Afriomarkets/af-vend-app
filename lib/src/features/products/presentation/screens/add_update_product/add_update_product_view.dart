@@ -68,6 +68,7 @@ class _AddUpdateProductViewState extends State<AddUpdateProductView> {
   final simpleDescriptionCtrl = TextEditingController();
   final simplePriceCtrl = TextEditingController();
   final simpleStockCtrl = TextEditingController();
+  final simpleWeightCtrl = TextEditingController(text: '1.0');
   ProductStatus simpleStatus = ProductStatus.draft;
   List<Currency> currencies = [];
   Currency? selectedCurrency;
@@ -162,6 +163,7 @@ class _AddUpdateProductViewState extends State<AddUpdateProductView> {
     simpleDescriptionCtrl.dispose();
     simplePriceCtrl.dispose();
     simpleStockCtrl.dispose();
+    simpleWeightCtrl.dispose();
     super.dispose();
   }
 
@@ -558,17 +560,39 @@ class _AddUpdateProductViewState extends State<AddUpdateProductView> {
                                     ],
                                   ),
                                   const Gap(16),
-                                  LabeledTextField(
-                                    label: 'Inventory Stock Level',
-                                    hintText: 'e.g. 50',
-                                    controller: simpleStockCtrl,
-                                    keyboardType: TextInputType.number,
-                                    validator: (value) {
-                                      if (value != null && value.isNotEmpty && int.tryParse(value) == null) {
-                                        return 'Must be an integer';
-                                      }
-                                      return null;
-                                    },
+                                  Row(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Expanded(
+                                        child: LabeledTextField(
+                                          label: 'Inventory Stock Level',
+                                          hintText: 'e.g. 50',
+                                          controller: simpleStockCtrl,
+                                          keyboardType: TextInputType.number,
+                                          validator: (value) {
+                                            if (value != null && value.isNotEmpty && int.tryParse(value) == null) {
+                                              return 'Must be an integer';
+                                            }
+                                            return null;
+                                          },
+                                        ),
+                                      ),
+                                      const Gap(12),
+                                      Expanded(
+                                        child: LabeledTextField(
+                                          label: 'Weight (kg)',
+                                          hintText: 'e.g. 1.5',
+                                          controller: simpleWeightCtrl,
+                                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                                          validator: (value) {
+                                            if (value != null && value.isNotEmpty && double.tryParse(value) == null) {
+                                              return 'Invalid weight';
+                                            }
+                                            return null;
+                                          },
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ],
                               ),
@@ -947,7 +971,6 @@ class _AddUpdateProductViewState extends State<AddUpdateProductView> {
       if (simpleMode) {
         final title = simpleTitleCtrl.text.trim();
         final description = simpleDescriptionCtrl.text.isEmpty ? null : simpleDescriptionCtrl.text.trim();
-        final status = simpleStatus.name;
 
         // Pricing
         final priceText = simplePriceCtrl.text.trim();
@@ -955,6 +978,19 @@ class _AddUpdateProductViewState extends State<AddUpdateProductView> {
         final currencyCode = selectedCurrency?.code ?? 'usd';
         final formatter = NumberFormat.simpleCurrency(name: currencyCode.toUpperCase());
         final priceAmount = (priceDouble * pow(10, formatter.decimalDigits ?? 2)).round();
+
+        // Enforce Pricing-Before-Publish Auto-Draft Guard
+        String status = simpleStatus.name;
+        if (status == ProductStatus.published.name && priceAmount <= 0) {
+          status = ProductStatus.draft.name;
+          if (mounted) {
+            context.showSnackBar('Saved as Draft: add a positive price (> 0) before publishing.');
+          }
+        }
+
+        // Weight (store in grams so Medusa / shipping engine calculates accurately)
+        final weightKg = double.tryParse(simpleWeightCtrl.text.trim());
+        final weightGrams = (weightKg != null && weightKg > 0) ? (weightKg * 1000).round().toString() : null;
 
         // Stock
         final stockText = simpleStockCtrl.text.trim();
@@ -979,10 +1015,12 @@ class _AddUpdateProductViewState extends State<AddUpdateProductView> {
             options: const {
               'Size': 'Default Size',
             },
+            weight: weightGrams,
             manageInventory: stockInt != null,
-            metadata: stockInt != null ? {
-              'inventory_quantity': stockInt,
-            } : null,
+            metadata: {
+              if (stockInt != null) 'inventory_quantity': stockInt,
+              if (weightKg != null && weightKg > 0) 'weight_kg': weightKg,
+            },
           )
         ];
 
@@ -997,6 +1035,7 @@ class _AddUpdateProductViewState extends State<AddUpdateProductView> {
           images: imageUrls,
           options: finalOptions,
           variants: finalVariants,
+          weight: weightGrams,
           discountable: true,
           isGiftcard: false,
           salesChannels: defaultSalesChannels.isEmpty ? null : defaultSalesChannels,
@@ -1052,6 +1091,18 @@ class _AddUpdateProductViewState extends State<AddUpdateProductView> {
           )).toList();
         }
 
+        // Enforce Pricing-Before-Publish Auto-Draft Guard in Advanced Mode
+        final hasAdvPositivePrice = finalVariants.any(
+          (v) => (v.prices ?? []).any((p) => (p.amount ?? 0) > 0),
+        );
+        String? resolvedAdvStatus = product?.status?.name;
+        if (resolvedAdvStatus == ProductStatus.published.name && !hasAdvPositivePrice) {
+          resolvedAdvStatus = ProductStatus.draft.name;
+          if (mounted) {
+            context.showSnackBar('Saved as Draft: add at least one positive variant price before publishing.');
+          }
+        }
+
         // Fetch default sales channel for product assignment
         final defaultSalesChannels = await _fetchDefaultSalesChannels();
 
@@ -1063,7 +1114,7 @@ class _AddUpdateProductViewState extends State<AddUpdateProductView> {
           isGiftcard: product?.isGiftcard,
           discountable: product?.discountable,
           thumbnail: thumbnailUrl,
-          status: product?.status?.name,
+          status: resolvedAdvStatus,
           images: imageUrls,
           options: finalOptions,
           variants: finalVariants,
@@ -1157,12 +1208,23 @@ class _AddUpdateProductViewState extends State<AddUpdateProductView> {
               ? null
               : product!.collection?.id,
           images: finalImages,
-          status: originalProduct.status == product!.status
-              ? null
-              : ProductStatus.values.firstWhere(
-                  (e) => e.name == product!.status?.name,
-                  orElse: () => ProductStatus.draft,
-                ),
+          status: () {
+            if (originalProduct.status == product!.status) return null;
+            final target = ProductStatus.values.firstWhere(
+              (e) => e.name == product!.status?.name,
+              orElse: () => ProductStatus.draft,
+            );
+            final hasPrice = (product!.variants ?? []).any(
+              (v) => (v.prices ?? []).any((p) => (p.amount ?? 0) > 0),
+            );
+            if (target == ProductStatus.published && !hasPrice) {
+              if (mounted) {
+                context.showSnackBar('Saved as Draft: add a positive variant price before publishing.');
+              }
+              return ProductStatus.draft;
+            }
+            return target;
+          }(),
         ),
       ));
     } catch (e) {

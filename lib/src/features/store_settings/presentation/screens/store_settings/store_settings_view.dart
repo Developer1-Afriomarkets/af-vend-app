@@ -1,4 +1,6 @@
 import 'logistics_org_settings_view.dart';
+import 'package:medusa_admin/src/features/haggle/presentation/screens/haggle_desk_view.dart';
+import 'package:medusa_admin/src/features/intern/presentation/screens/intern_workspace_view.dart';
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -29,6 +31,9 @@ class StoreSettingsView extends StatelessWidget {
             break;
           case AppScope.rider:
             pageTitle = 'Rider Cockpit & Shift Settings';
+            break;
+          case AppScope.intern:
+            pageTitle = 'Intern & Growth BI Settings';
             break;
           case AppScope.admin:
             pageTitle = 'Platform Administration';
@@ -129,6 +134,13 @@ class StoreSettingsView extends StatelessWidget {
             title: 'Merchant Package Pickups',
             subtitle: 'Coordinate intake jobs and merchant fulfillment handovers',
             onTap: () => context.pushRoute(PickupRequestsRoute()),
+          ),
+          SettingsCardTile(
+            leadingIcon: Icons.calculate_outlined,
+            iconColor: const Color(0xFFE48629),
+            title: 'Dynamic Shipping Rates & Tariffs',
+            subtitle: 'Configure corridor rates, weight tiers, and run live shipping quotes',
+            onTap: () => context.pushRoute(const ShippingRoute()),
           ),
 
           if (AppScopeService.isLogisticsAdmin) ...[
@@ -313,6 +325,49 @@ class StoreSettingsView extends StatelessWidget {
           ),
         ];
 
+      case AppScope.intern:
+        return [
+          const SettingsSectionHeader(title: 'Field Growth & BI Studio'),
+          SettingsCardTile(
+            leadingIcon: Icons.school_rounded,
+            iconColor: const Color(0xFF0F766E),
+            title: 'Open Intern Workspace',
+            subtitle: 'Manage field tasks, submit pitches, complete Academy quizzes & view XP rankings',
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const InternWorkspaceView()),
+            ),
+          ),
+          SettingsCardTile(
+            leadingIcon: Icons.calculate_outlined,
+            iconColor: const Color(0xFFE48629),
+            title: 'Shipping Rate Simulator',
+            subtitle: 'Check live delivery corridor quotes across Nigeria & international routes',
+            onTap: () => context.pushRoute(const ShippingRoute()),
+          ),
+          const SettingsSectionHeader(title: 'Account & App'),
+          SettingsCardTile(
+            leadingIcon: LucideIcons.user,
+            iconColor: Colors.blueGrey.shade600,
+            title: 'My Profile',
+            subtitle: 'Manage personal details and notifications',
+            onTap: () => context.pushRoute(const PersonalInformationRoute()),
+          ),
+          SettingsCardTile(
+            leadingIcon: LucideIcons.settings,
+            iconColor: Colors.blueGrey.shade700,
+            title: 'App Settings',
+            subtitle: 'Theme, display options and diagnostics',
+            onTap: () => context.pushRoute(const AppSettingsRoute()),
+          ),
+          SettingsCardTile(
+            leadingIcon: LucideIcons.logOut,
+            iconColor: Colors.red.shade600,
+            title: 'Sign Out',
+            subtitle: 'Safely sign out of your intern session',
+            onTap: () => _signOut(context),
+          ),
+        ];
+
       case AppScope.admin:
         return [
           const SettingsSectionHeader(title: 'Platform Master Controls'),
@@ -359,6 +414,31 @@ class StoreSettingsView extends StatelessWidget {
             title: 'Operational Jurisdictions & Regions',
             subtitle: 'Platform operating regions, shipping zones, and tax profiles',
             onTap: () => context.pushRoute(const RegionsRoute()),
+          ),
+          SettingsCardTile(
+            leadingIcon: Icons.calculate_outlined,
+            iconColor: const Color(0xFF059669),
+            title: 'Dynamic Shipping Options & 37-State Matrix',
+            subtitle: 'Manage calculated shipping options, state base/kg tariffs & live simulator',
+            onTap: () => context.pushRoute(const ShippingRoute()),
+          ),
+          SettingsCardTile(
+            leadingIcon: Icons.handshake_outlined,
+            iconColor: const Color(0xFFE48629),
+            title: 'Live Haggle Negotiations',
+            subtitle: 'Monitor buyer-vendor price negotiations and deal codes',
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const HaggleDeskView()),
+            ),
+          ),
+          SettingsCardTile(
+            leadingIcon: Icons.school_rounded,
+            iconColor: const Color(0xFF0F766E),
+            title: 'Intern Workspace & Pitch Approvals',
+            subtitle: 'Review intern tasks, approve/reject growth pitches & track Academy XP',
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const InternWorkspaceView()),
+            ),
           ),
           SettingsCardTile(
             leadingIcon: Icons.attach_money_outlined,
@@ -442,9 +522,18 @@ class StoreSettingsView extends StatelessWidget {
           SettingsCardTile(
             leadingIcon: Icons.local_shipping,
             iconColor: Colors.purple.shade700,
-            title: 'Shipping Profiles',
-            subtitle: 'Configure customized shipping rates and fulfillment rules',
-            onTap: () => context.pushRoute(const ShippingProfilesRoute()),
+            title: 'Dynamic Shipping & Rate Calculator',
+            subtitle: 'View checkout shipping options and simulate delivery quotes',
+            onTap: () => context.pushRoute(const ShippingRoute()),
+          ),
+          SettingsCardTile(
+            leadingIcon: Icons.handshake_outlined,
+            iconColor: const Color(0xFFE48629),
+            title: 'Live Haggle Desk',
+            subtitle: 'Respond to buyer offers, counter-offer, and generate single-use deal codes',
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const HaggleDeskView()),
+            ),
           ),
 
           const SettingsSectionHeader(title: 'Finance & Payouts'),
@@ -564,6 +653,16 @@ class ScopedHeroCard extends StatelessWidget {
         gradientColors = isDark
             ? [const Color(0xFF1E3A8A), const Color(0xFF0F172A)]
             : [const Color(0xFF2563EB), const Color(0xFF3B82F6)];
+        break;
+      case AppScope.intern:
+        final internName = AppScopeService.displayName;
+        title = internName.isNotEmpty ? internName : 'Field Growth Studio';
+        subtitle = 'Merchant Onboarding, Pitches & Academy XP';
+        badge = 'Field Growth & BI 🎓';
+        avatarSymbol = '🎓';
+        gradientColors = isDark
+            ? [const Color(0xFF134E4A), const Color(0xFF042F2E)]
+            : [const Color(0xFF0F766E), const Color(0xFF14B8A6)];
         break;
       case AppScope.admin:
         title = 'Afriomarkets HQ';
@@ -813,7 +912,10 @@ void _signOut(BuildContext context) async {
     (value) async {
       if (value == OkCancelResult.ok && context.mounted) {
         context.read<AuthenticationBloc>().add(const AuthenticationEvent.logOut());
-        if (context.mounted) { context.router.replaceAll([const AuthenticationRoute()]); }
+        await AppScopeService.reset();
+        if (context.mounted) {
+          context.router.replaceAll([const AuthenticationRoute()]);
+        }
       }
     },
   );

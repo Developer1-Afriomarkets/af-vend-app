@@ -126,8 +126,7 @@ class _PromotionsViewState extends State<PromotionsView> {
                 if (isLastPage) {
                   pagingController.appendLastPage(state.discounts);
                 } else {
-                  final nextPageKey = pagingController.nextPageKey ??
-                      0 + state.discounts.length;
+                  final nextPageKey = (pagingController.nextPageKey ?? 0) + state.discounts.length;
                   pagingController.appendPage(state.discounts, nextPageKey);
                 }
                 setState(() => discountCount = state.count);

@@ -1,7 +1,7 @@
 name: medusa_admin
-version: 2.0.7+18
+version: 2.0.7+20
 publish_to: none
-description: A medusa store manger for mobile !.
+description: Afriomarkets Vendor & Admin — Store, inventory, vendor onboarding, and logistics manager.
 environment:
   sdk: '>=3.0.0 <4.0.0'
 
@@ -111,7 +111,7 @@ dependencies:
   flutter_octicons: ^1.51.0
   url_launcher: ^6.2.3
   simple_icons: ^14.6.1
-  apk_installer: ^0.0.4
+  # apk_installer removed for Play Store compliance
   sliver_tools: ^0.2.12
   flutter_markdown: ^0.7.7+1
   pretty_dio_logger: ^1.3.1
@@ -131,7 +131,7 @@ dev_dependencies:
     sdk: flutter
 
 flutter:
-  generate: false
+  generate: true
   assets:
     - assets/images/
     - assets/product-import-template.csv

@@ -64,7 +64,7 @@ class _PricingViewState extends State<PricingView> {
             if (isLastPage) {
               pagingController.appendLastPage(state.priceLists);
             } else {
-              final nextPageKey = pagingController.nextPageKey ?? 0 + state.priceLists.length;
+              final nextPageKey = (pagingController.nextPageKey ?? 0) + state.priceLists.length;
               pagingController.appendPage(state.priceLists, nextPageKey);
             }
             if (refreshController.isRefresh) {

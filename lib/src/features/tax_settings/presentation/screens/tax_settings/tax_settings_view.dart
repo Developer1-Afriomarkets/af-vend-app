@@ -107,7 +107,7 @@ class _TaxSettingsViewState extends State<TaxSettingsView> {
                 if (isLastPage) {
                   pagingController.appendLastPage(state.taxRates);
                 } else {
-                  final nextPageKey = pagingController.nextPageKey ?? 0 + state.taxRates.length;
+                  final nextPageKey = (pagingController.nextPageKey ?? 0) + state.taxRates.length;
                   pagingController.appendPage(state.taxRates, nextPageKey);
                 }
                 if (refreshController.isRefresh) {

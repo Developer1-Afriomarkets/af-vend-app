@@ -329,7 +329,7 @@ class _AllCurrenciesViewState extends State<AllCurrenciesView> {
               pagingController.appendLastPage(currencies);
             } else {
               final nextPageKey =
-                  pagingController.nextPageKey ?? 0 + currencies.length;
+                  (pagingController.nextPageKey ?? 0) + currencies.length;
               pagingController.appendPage(currencies, nextPageKey);
             }
           },

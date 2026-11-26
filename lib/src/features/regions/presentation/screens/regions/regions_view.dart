@@ -68,7 +68,7 @@ class _RegionsViewState extends State<RegionsView> {
             if (isLastPage) {
               pagingController.appendLastPage(state.regions);
             } else {
-              final nextPageKey = pagingController.nextPageKey ?? 0 + state.regions.length;
+              final nextPageKey = (pagingController.nextPageKey ?? 0) + state.regions.length;
               pagingController.appendPage(state.regions, nextPageKey);
             }
             if (refreshController.isRefresh) {
