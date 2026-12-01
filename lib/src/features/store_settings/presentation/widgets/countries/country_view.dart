@@ -61,7 +61,7 @@ class _SelectCountryViewState extends State<SelectCountryView> {
               onPressed: selectedCountries.isEmpty
                   ? null
                   : () => context.maybePop(selectedCountries),
-              child: const Text('Save'))
+              child: const Text('Done'))
         ],
         bottom: PreferredSize(
             preferredSize: selectCountryOptions.disabledCountriesIso2.isNotEmpty
@@ -131,22 +131,25 @@ class _SelectCountryViewState extends State<SelectCountryView> {
             final country = countriesList[index];
             return CheckboxListTile(
               value: selectedCountries
-                  .map((e) => e.name)
-                  .toList()
-                  .contains(country.name),
+                  .any((e) => e.iso2.toLowerCase() == country.iso2.toLowerCase()),
               enabled: !disabledCountriesIso.contains(country.iso2),
               onChanged: (val) {
                 if (multipleSelect) {
-                  if (val != null && val) {
-                    selectedCountries.add(country);
-                  } else if (val != null && !val) {
-                    selectedCountries.remove(country);
+                  if (val == true) {
+                    if (!selectedCountries.any((e) =>
+                        e.iso2.toLowerCase() == country.iso2.toLowerCase())) {
+                      selectedCountries.add(country);
+                    }
+                  } else if (val == false) {
+                    selectedCountries.removeWhere((e) =>
+                        e.iso2.toLowerCase() == country.iso2.toLowerCase());
                   }
                 } else {
-                  if (val != null && val) {
+                  if (val == true) {
                     selectedCountries = [country];
-                  } else if (val != null && !val) {
-                    selectedCountries.remove(country);
+                  } else if (val == false) {
+                    selectedCountries.removeWhere((e) =>
+                        e.iso2.toLowerCase() == country.iso2.toLowerCase());
                   }
                 }
                 setState(() {});
@@ -154,11 +157,40 @@ class _SelectCountryViewState extends State<SelectCountryView> {
               title: Row(
                 children: [
                   Flag.fromString(country.iso2, height: 15, width: 30),
-                  Text(country.displayOnStore),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(country.displayOnStore)),
                 ],
               ),
             );
           },
+        ),
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+          decoration: BoxDecoration(
+            color: context.theme.cardColor,
+            border: Border(
+              top: BorderSide(
+                color: context.theme.dividerColor.withValues(alpha: 0.4),
+              ),
+            ),
+          ),
+          child: SizedBox(
+            width: double.infinity,
+            height: 48,
+            child: FilledButton.icon(
+              onPressed: selectedCountries.isEmpty
+                  ? null
+                  : () => context.maybePop(selectedCountries),
+              icon: const Icon(Icons.check_rounded),
+              label: Text(
+                selectedCountries.isEmpty
+                    ? 'Select at least 1 country'
+                    : 'Done (${selectedCountries.length} selected)',
+              ),
+            ),
+          ),
         ),
       ),
     );
@@ -175,22 +207,21 @@ class _SelectCountryViewState extends State<SelectCountryView> {
 
   void search() {
     if (searchCtrl.text.removeAllWhitespace.isNotEmpty) {
+      final q = searchCtrl.text.trim().toLowerCase();
       countriesList = countries
           .where(
             (element) =>
-                element.displayOnStore
-                    .toLowerCase()
-                    .contains(searchCtrl.text.toLowerCase()) ||
-                element.iso2.contains(searchCtrl.text) ||
-                element.iso3.contains(searchCtrl.text) ||
-                element.iso2 == searchCtrl.text.toLowerCase() ||
-                element.iso3 == searchCtrl.text.toLowerCase() ||
-                element.numCode == searchCtrl.text,
+                element.displayOnStore.toLowerCase().contains(q) ||
+                element.iso2.toLowerCase().contains(q) ||
+                element.iso3.toLowerCase().contains(q) ||
+                element.numCode == q,
           )
           .toList();
     } else {
-      countriesList.addAll(countries);
-      // sort();
+      countriesList = List<Country>.from(countries)
+        ..sort((a, b) => a.displayOnStore
+            .toLowerCase()
+            .compareTo(b.displayOnStore.toLowerCase()));
     }
     setState(() {});
   }

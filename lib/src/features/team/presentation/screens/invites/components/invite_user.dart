@@ -69,9 +69,17 @@ class _InviteUserState extends State<InviteUser> {
                     controller: emailCtrl,
                     decoration: const InputDecoration(
                       labelText: 'Email',
+                      hintText: 'member@store.com',
                       border: OutlineInputBorder(),
                     ),
                     keyboardType: TextInputType.emailAddress,
+                    validator: (value) {
+                      final trimmed = (value ?? '').trim();
+                      if (trimmed.isEmpty || !trimmed.contains('@') || !trimmed.contains('.')) {
+                        return 'Please enter a valid email address';
+                      }
+                      return null;
+                    },
                   ),
                 ),
                 Padding(
@@ -84,7 +92,7 @@ class _InviteUserState extends State<InviteUser> {
                       if (!formKey.currentState!.validate()) {
                         return;
                       }
-                      inviteBloc.add(InviteCrudEvent.create(emailCtrl.text));
+                      inviteBloc.add(InviteCrudEvent.create(emailCtrl.text.trim()));
                     },
                     child: const Text('Send Invite'),
                   ),

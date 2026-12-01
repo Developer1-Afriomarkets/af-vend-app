@@ -1180,7 +1180,15 @@ class _DashboardOverviewViewState extends State<DashboardOverviewView> {
             builder: (ctx) => IconButton(
               icon: const Icon(Icons.menu_rounded, color: Colors.white),
               tooltip: 'Menu',
-              onPressed: () => Scaffold.of(ctx).openDrawer(),
+              onPressed: () {
+                // Inner DashboardOverviewView Scaffold has drawer: null; walk up to DashboardView's root Scaffold which owns AppDrawer
+                final localScaffold = Scaffold.maybeOf(ctx);
+                if (localScaffold != null && localScaffold.hasDrawer) {
+                  localScaffold.openDrawer();
+                } else {
+                  ctx.findRootAncestorStateOfType<ScaffoldState>()?.openDrawer();
+                }
+              },
             ),
           ),
           actions: const [

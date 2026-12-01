@@ -41,7 +41,7 @@ class ProductDetailsVariants extends StatelessWidget {
                             ProductVariantReq(product: product)));
                 if (added == true && context.mounted) {
                   context.read<ProductCrudBloc>().add(
-                      ProductCrudEvent.loadProductVariants(product.id));
+                      ProductCrudEvent.load(product.id));
                 }
               }
             });
@@ -151,7 +151,7 @@ class ProductDetailsVariants extends StatelessWidget {
                                                               variant)));
                                           if (updated == true && context.mounted) {
                                             context.read<ProductCrudBloc>().add(
-                                                ProductCrudEvent.loadProductVariants(product.id));
+                                                ProductCrudEvent.load(product.id));
                                           }
                                           break;
                                         case 1:
@@ -168,7 +168,7 @@ class ProductDetailsVariants extends StatelessWidget {
                                                   variant.id!);
                                               if (context.mounted) {
                                                 context.read<ProductCrudBloc>().add(
-                                                    ProductCrudEvent.loadProductVariants(product.id));
+                                                    ProductCrudEvent.load(product.id));
                                               }
                                             } catch (e) {
                                               debugPrint('Error deleting variant: $e');

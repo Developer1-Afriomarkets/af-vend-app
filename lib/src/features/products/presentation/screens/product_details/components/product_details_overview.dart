@@ -53,8 +53,8 @@ class ProductDetailsOverview extends StatelessWidget {
                                   updateProductReq: UpdateProductRequest(
                                       product: product, number: 1)))
                               .then((result) async {
-                            if (result != null) {
-                              context.read<ProductCrudBloc>().add(ProductCrudEvent.loadProductVariants(product.id));
+                            if (result != null && context.mounted) {
+                              context.read<ProductCrudBloc>().add(ProductCrudEvent.load(product.id));
                             }
                           });
                           break;
@@ -64,8 +64,8 @@ class ProductDetailsOverview extends StatelessWidget {
                                   updateProductReq: UpdateProductRequest(
                                       product: product, number: 2)))
                               .then((result) async {
-                            if (result != null) {
-                               context.read<ProductCrudBloc>().add(ProductCrudEvent.loadProductVariants(product.id));
+                            if (result != null && context.mounted) {
+                               context.read<ProductCrudBloc>().add(ProductCrudEvent.load(product.id));
                             }
                           });
                           break;

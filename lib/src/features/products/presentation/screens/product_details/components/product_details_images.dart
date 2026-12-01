@@ -42,10 +42,10 @@ class ProductDetailsImages extends StatelessWidget {
                     updateProductReq:
                         UpdateProductRequest(product: product, number: 6)))
                 .then((result) async {
-              if (result != null) {
+              if (result != null && context.mounted) {
                 context
                     .read<ProductCrudBloc>()
-                    .add(ProductCrudEvent.loadProductVariants(product.id));
+                    .add(ProductCrudEvent.load(product.id));
               }
             });
           },

@@ -37,10 +37,10 @@ class ProductDetailsThumbnail extends StatelessWidget {
                     updateProductReq:
                         UpdateProductRequest(product: product, number: 5)))
                 .then((result) async {
-              if (result != null) {
+              if (result != null && context.mounted) {
                 context
                     .read<ProductCrudBloc>()
-                    .add(ProductCrudEvent.loadProductVariants(product.id));
+                    .add(ProductCrudEvent.load(product.id));
               }
             });
           },

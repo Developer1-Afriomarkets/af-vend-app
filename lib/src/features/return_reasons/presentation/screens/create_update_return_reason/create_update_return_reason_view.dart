@@ -52,6 +52,40 @@ class _CreateUpdateReturnReasonViewState extends State<CreateUpdateReturnReasonV
     super.dispose();
   }
 
+  void _submit() {
+    if (!formKey.currentState!.validate()) {
+      return;
+    }
+    context.unfocus();
+
+    if (updateMode &&
+        labelCtrl.text == widget.returnReason!.label &&
+        valueCtrl.text == widget.returnReason!.value &&
+        descriptionCtrl.text == (widget.returnReason!.description ?? '')) {
+      context.maybePop();
+      return;
+    }
+
+    if (updateMode) {
+      returnReasonsCrudBloc.add(ReturnReasonsCrudEvent.update(
+        widget.returnReason!.id,
+        UpdateReturnReason(
+            label: labelCtrl.text.trim(),
+            value: valueCtrl.text.trim(),
+            description: descriptionCtrl.text.trim()),
+      ));
+    } else {
+      returnReasonsCrudBloc.add(
+        ReturnReasonsCrudEvent.create(CreateReturnReason(
+            label: labelCtrl.text.trim(),
+            value: valueCtrl.text.trim(),
+            description: descriptionCtrl.text.removeAllWhitespace.isEmpty
+                ? null
+                : descriptionCtrl.text.trim())),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return BlocListener<ReturnReasonsCrudBloc, ReturnReasonsCrudState>(
@@ -79,40 +113,8 @@ class _CreateUpdateReturnReasonViewState extends State<CreateUpdateReturnReasonV
                 : const Text('Create Return Reason'),
             actions: [
               TextButton(
-                onPressed: () {
-                  if (!formKey.currentState!.validate()) {
-                    return;
-                  }
-                  context.unfocus();
-
-                  if (updateMode &&
-                      labelCtrl.text == widget.returnReason!.label &&
-                      valueCtrl.text == widget.returnReason!.value &&
-                      descriptionCtrl.text == widget.returnReason!.description) {
-                    context.maybePop();
-                    return;
-                  }
-
-                  if (updateMode) {
-                    returnReasonsCrudBloc.add(ReturnReasonsCrudEvent.update(
-                      widget.returnReason!.id,
-                      UpdateReturnReason(
-                          label: labelCtrl.text,
-                          value: valueCtrl.text,
-                          description: descriptionCtrl.text),
-                    ));
-                  } else {
-                    returnReasonsCrudBloc.add(
-                      ReturnReasonsCrudEvent.create(CreateReturnReason(
-                          label: labelCtrl.text,
-                          value: valueCtrl.text,
-                          description: descriptionCtrl.text.removeAllWhitespace.isEmpty
-                              ? null
-                              : descriptionCtrl.text)),
-                    );
-                  }
-                },
-                child: updateMode ? const Text('Update') : const Text('Create'),
+                onPressed: _submit,
+                child: const Text('Save'),
               )
             ],
           ),
@@ -175,6 +177,16 @@ class _CreateUpdateReturnReasonViewState extends State<CreateUpdateReturnReasonV
                         ),
                       ],
                     ),
+                  ),
+                ),
+                const SizedBox(height: 20),
+                SizedBox(
+                  width: double.infinity,
+                  height: 48,
+                  child: FilledButton.icon(
+                    onPressed: _submit,
+                    icon: const Icon(Icons.save_outlined),
+                    label: Text(updateMode ? 'Save Changes' : 'Save Return Reason'),
                   ),
                 ),
               ],

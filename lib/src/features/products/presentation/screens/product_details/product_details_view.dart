@@ -25,6 +25,7 @@ class ProductDetailsView extends StatefulWidget {
 class _ProductDetailsViewState extends State<ProductDetailsView> {
   late final ProductCrudBloc productCrudBloc;
   late final ProductCrudBloc variantsCrudBloc;
+  Product? _cachedProduct;
 
   @override
   void initState() {
@@ -130,10 +131,14 @@ class _ProductDetailsViewState extends State<ProductDetailsView> {
                 bloc: productCrudBloc,
                 listener: (context, state) {
                   state.maybeWhen(
+                    product: (product) {
+                      _cachedProduct = product;
+                    },
                     deleted: () {
                       context.maybePop();
                     },
                     updated: (product) {
+                      _cachedProduct = product;
                       productCrudBloc.add(
                           ProductCrudEvent.load(product.id));
                     },
@@ -141,29 +146,41 @@ class _ProductDetailsViewState extends State<ProductDetailsView> {
                   );
                 },
                 builder: (context, state) {
-                  return state.whenOrNull(
-                        product: (product) => SingleChildScrollView(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 8.0, vertical: 10.0),
-                          child: Column(
-                            children: [
-                              ProductDetailsOverview(product: product),
-                              space,
-                              ProductDetailsVariants(
-                                  product: product, key: variantsKey),
-                              space,
-                              ProductDetailsAttributes(
-                                  product: product, key: attributesKey),
-                              space,
-                              ProductDetailsThumbnail(
-                                  product: product, key: thumbnailKey),
-                              space,
-                              ProductDetailsImages(
-                                  product: product, key: imagesKey),
-                            ],
-                          ),
+                  Widget buildProductBody(Product product) =>
+                      SingleChildScrollView(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8.0, vertical: 10.0),
+                        child: Column(
+                          children: [
+                            ProductDetailsOverview(product: product),
+                            space,
+                            ProductDetailsVariants(
+                                product: product, key: variantsKey),
+                            space,
+                            ProductDetailsAttributes(
+                                product: product, key: attributesKey),
+                            space,
+                            ProductDetailsThumbnail(
+                                product: product, key: thumbnailKey),
+                            space,
+                            ProductDetailsImages(
+                                product: product, key: imagesKey),
+                          ],
                         ),
-                        loading: (_) => const ProductDetailsLoadingPage(),
+                      );
+
+                  return state.whenOrNull(
+                        product: (product) {
+                          _cachedProduct = product;
+                          return buildProductBody(product);
+                        },
+                        updated: (product) {
+                          _cachedProduct = product;
+                          return buildProductBody(product);
+                        },
+                        loading: (_) => _cachedProduct != null
+                            ? buildProductBody(_cachedProduct!)
+                            : const ProductDetailsLoadingPage(),
                         error: (e) => Center(
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
@@ -180,7 +197,9 @@ class _ProductDetailsViewState extends State<ProductDetailsView> {
                           ),
                         ),
                       ) ??
-                      SizedBox.shrink();
+                      (_cachedProduct != null
+                          ? buildProductBody(_cachedProduct!)
+                          : const ProductDetailsLoadingPage());
                 },
               ),
             ),

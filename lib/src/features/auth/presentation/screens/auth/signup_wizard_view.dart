@@ -118,6 +118,8 @@ class _SignupWizardViewState extends State<SignupWizardView> {
   // Step 6
   final _passwordCtrl = TextEditingController();
   final _confirmPasswordCtrl = TextEditingController();
+  bool _obscurePassword = true;
+  bool _obscureConfirmPassword = true;
 
   @override
   void dispose() {
@@ -855,19 +857,46 @@ class _SignupWizardViewState extends State<SignupWizardView> {
           _lbl('Password *'),
           const Gap(6),
           TextField(
-              controller: _passwordCtrl,
-              obscureText: true,
-              decoration: const InputDecoration(
-                  hintText: 'At least 8 characters',
-                  border: OutlineInputBorder())),
+            controller: _passwordCtrl,
+            obscureText: _obscurePassword,
+            decoration: InputDecoration(
+              hintText: 'At least 8 characters',
+              border: const OutlineInputBorder(),
+              suffixIcon: IconButton(
+                tooltip: _obscurePassword ? 'Show password' : 'Hide password',
+                icon: Icon(
+                  _obscurePassword
+                      ? Icons.visibility_outlined
+                      : Icons.visibility_off_outlined,
+                ),
+                onPressed: () =>
+                    setState(() => _obscurePassword = !_obscurePassword),
+              ),
+            ),
+          ),
           const Gap(16),
           _lbl('Confirm Password *'),
           const Gap(6),
           TextField(
-              controller: _confirmPasswordCtrl,
-              obscureText: true,
-              decoration: const InputDecoration(
-                  hintText: 'Repeat password', border: OutlineInputBorder())),
+            controller: _confirmPasswordCtrl,
+            obscureText: _obscureConfirmPassword,
+            decoration: InputDecoration(
+              hintText: 'Repeat password',
+              border: const OutlineInputBorder(),
+              suffixIcon: IconButton(
+                tooltip: _obscureConfirmPassword
+                    ? 'Show password'
+                    : 'Hide password',
+                icon: Icon(
+                  _obscureConfirmPassword
+                      ? Icons.visibility_outlined
+                      : Icons.visibility_off_outlined,
+                ),
+                onPressed: () => setState(
+                    () => _obscureConfirmPassword = !_obscureConfirmPassword),
+              ),
+            ),
+          ),
           const Gap(32),
           FilledButton(
             style: FilledButton.styleFrom(

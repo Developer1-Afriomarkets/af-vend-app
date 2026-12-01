@@ -44,10 +44,44 @@ class _AddUpdateRegionViewState extends State<AddUpdateRegionView> {
   List<Country> selectedCountries = [];
   List<String> selectedPaymentProviders = [];
   List<String> selectedFulfillmentProviders = [];
-  Currency? selectedCurrency;
+  String? selectedCurrencyCode;
   
   final providersExpansionKey = GlobalKey();
-  List<Currency>? currencies;
+  List<Currency> currencies = [];
+
+  static const List<Currency> _fallbackCurrencies = [
+    Currency(code: 'ngn', name: 'Nigerian Naira', symbol: '₦', symbolNative: '₦'),
+    Currency(code: 'ghs', name: 'Ghanaian Cedi', symbol: 'GH₵', symbolNative: 'GH₵'),
+    Currency(code: 'usd', name: 'US Dollar', symbol: '\$', symbolNative: '\$'),
+    Currency(code: 'gbp', name: 'British Pound', symbol: '£', symbolNative: '£'),
+    Currency(code: 'eur', name: 'Euro', symbol: '€', symbolNative: '€'),
+    Currency(code: 'kes', name: 'Kenyan Shilling', symbol: 'KSh', symbolNative: 'KSh'),
+    Currency(code: 'zar', name: 'South African Rand', symbol: 'R', symbolNative: 'R'),
+    Currency(code: 'xof', name: 'West African CFA Franc', symbol: 'CFA', symbolNative: 'CFA'),
+  ];
+
+  static String _formatProviderLabel(String? rawId, {required bool isFulfillment}) {
+    if (rawId == null || rawId.trim().isEmpty) return 'Unknown Provider';
+    final id = rawId.trim().toLowerCase();
+    if (id.contains('paystack')) return 'Paystack';
+    if (id.contains('flutterwave')) return 'Flutterwave';
+    if (id.contains('stripe')) return 'Stripe';
+    if (id.contains('paypal')) return 'PayPal';
+    if (id.contains('manual') || id == 'pp_system_default') {
+      return isFulfillment ? 'Manual / Standard Fulfillment' : 'Manual / Cash Payment';
+    }
+    if (id.contains('custom')) return 'Afriomarkets Dynamic Shipping';
+    final cleaned = rawId
+        .replaceAll(RegExp(r'^(pp_|fp_|medusa-payment-|medusa-fulfillment-)', caseSensitive: false), '')
+        .replaceAll(RegExp(r'[_-]+'), ' ')
+        .trim();
+    if (cleaned.isEmpty) return rawId;
+    return cleaned
+        .split(' ')
+        .where((w) => w.isNotEmpty)
+        .map((w) => '${w[0].toUpperCase()}${w.substring(1).toLowerCase()}')
+        .join(' ');
+  }
 
   @override
   void initState() {
@@ -55,8 +89,30 @@ class _AddUpdateRegionViewState extends State<AddUpdateRegionView> {
     paymentProvidersCubit = PaymentProvidersCubit.instance..fetchPaymentProviders();
     fulfillmentProvidersBloc = FulfillmentProvidersBloc.instance..add(const FulfillmentProvidersEvent.load());
 
-    final supportedCurrencies = context.read<StoreBloc>().state.mapOrNull(store: (_) => _.store.supportedCurrencies);
-    currencies = supportedCurrencies?.map((e) => e.currency).toList();
+    final storeState = context.read<StoreBloc>().state;
+    final supportedCurrencies = storeState.mapOrNull(
+      store: (s) => s.store.supportedCurrencies,
+      stores: (r) => r.response.stores.firstOrNull?.supportedCurrencies,
+    );
+    final Map<String, Currency> byCode = {};
+    if (supportedCurrencies != null) {
+      for (final sc in supportedCurrencies) {
+        final code = sc.currencyCode.toLowerCase();
+        if (code.isEmpty) continue;
+        byCode[code] = Currency(
+          code: code,
+          name: (sc.currency?.name?.isNotEmpty == true)
+              ? sc.currency!.name
+              : code.toUpperCase(),
+          symbol: sc.currency?.symbol ?? code.toUpperCase(),
+          symbolNative: sc.currency?.symbolNative ?? sc.currency?.symbol ?? '',
+        );
+      }
+    }
+    for (final fallback in _fallbackCurrencies) {
+      byCode.putIfAbsent(fallback.code!.toLowerCase(), () => fallback);
+    }
+    currencies = byCode.values.toList();
 
     if (updateMode) {
       titleCtrl.text = region!.name;
@@ -82,9 +138,21 @@ class _AddUpdateRegionViewState extends State<AddUpdateRegionView> {
         selectedFulfillmentProviders = [];
       }
 
-      selectedCurrency = currencies
-          ?.where((element) => element.code == region?.currencyCode)
-          .firstOrNull;
+      final regCode = region?.currencyCode?.toLowerCase();
+      if (regCode != null && regCode.isNotEmpty) {
+        if (!byCode.containsKey(regCode)) {
+          currencies.insert(
+            0,
+            Currency(
+              code: regCode,
+              name: regCode.toUpperCase(),
+              symbol: regCode.toUpperCase(),
+              symbolNative: regCode.toUpperCase(),
+            ),
+          );
+        }
+        selectedCurrencyCode = regCode;
+      }
     }
     super.initState();
   }
@@ -136,7 +204,7 @@ class _AddUpdateRegionViewState extends State<AddUpdateRegionView> {
                     if (!formKey.currentState!.validate()) {
                       return;
                     }
-                    if (selectedCurrency == null) {
+                    if (selectedCurrencyCode == null || selectedCurrencyCode!.isEmpty) {
                       context.showSnackBar('Please choose a currency');
                       return;
                     }
@@ -148,7 +216,7 @@ class _AddUpdateRegionViewState extends State<AddUpdateRegionView> {
                         region!.id,
                         UpdateRegionReq(
                           name: titleCtrl.text,
-                          currencyCode: selectedCurrency!.code,
+                          currencyCode: selectedCurrencyCode!,
                           countries: countriesIso,
                           paymentProviders: selectedPaymentProviders,
                           metadata: {
@@ -160,7 +228,7 @@ class _AddUpdateRegionViewState extends State<AddUpdateRegionView> {
                       regionCrudBloc.add(RegionCrudEvent.create(
                         CreateRegionReq(
                           name: titleCtrl.text,
-                          currencyCode: selectedCurrency!.code!,
+                          currencyCode: selectedCurrencyCode!,
                           paymentProviders: selectedPaymentProviders,
                           countries: countriesIso,
                           metadata: {
@@ -212,24 +280,37 @@ class _AddUpdateRegionViewState extends State<AddUpdateRegionView> {
                             ],
                           ),
                           halfSpace,
-                          DropdownButtonFormField<Currency>(
+                          DropdownButtonFormField<String>(
                             style: context.bodyMedium,
+                            isExpanded: true,
                             validator: (val) {
-                              if (val == null) {
+                              if (val == null || val.isEmpty) {
                                 return 'Field is required';
                               }
                               return null;
                             },
                             items: currencies
-                                ?.map((e) => DropdownMenuItem(
-                                    value: e, child: Text(e.name ?? '')))
+                                .map((e) {
+                                  final code = (e.code ?? '').toLowerCase();
+                                  final name = (e.name?.isNotEmpty == true)
+                                      ? e.name!
+                                      : code.toUpperCase();
+                                  final sym = (e.symbol?.isNotEmpty == true &&
+                                          e.symbol!.toLowerCase() != code)
+                                      ? ' (${e.symbol})'
+                                      : '';
+                                  return DropdownMenuItem<String>(
+                                    value: code,
+                                    child: Text('${code.toUpperCase()} — $name$sym'),
+                                  );
+                                })
                                 .toList(),
                             hint: const Text('Choose currency'),
-                            value: selectedCurrency,
+                            value: selectedCurrencyCode,
                             onChanged: (value) {
                               if (value != null) {
                                 setState(() {
-                                  selectedCurrency = value;
+                                  selectedCurrencyCode = value;
                                 });
                               }
                             },
@@ -351,7 +432,7 @@ class _AddUpdateRegionViewState extends State<AddUpdateRegionView> {
                                     children: providers.map((provider) {
                                       final isSelected = selectedPaymentProviders.contains(provider.id);
                                       return FilterChip(
-                                        label: Text(provider.id?.toUpperCase() ?? ''),
+                                        label: Text(_formatProviderLabel(provider.id, isFulfillment: false)),
                                         selected: isSelected,
                                         onSelected: (bool selected) {
                                           setState(() {
@@ -400,7 +481,7 @@ class _AddUpdateRegionViewState extends State<AddUpdateRegionView> {
                                     children: providers.map((provider) {
                                       final isSelected = selectedFulfillmentProviders.contains(provider.id);
                                       return FilterChip(
-                                        label: Text(provider.id?.toUpperCase() ?? ''),
+                                        label: Text(_formatProviderLabel(provider.id, isFulfillment: true)),
                                         selected: isSelected,
                                         onSelected: (bool selected) {
                                           setState(() {

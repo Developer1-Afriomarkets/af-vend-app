@@ -223,19 +223,30 @@ class _VendorWalletViewState extends State<VendorWalletView> with SingleTickerPr
     }
   }
 
-  Future<void> _requestOtp(String purpose) async {
+  Future<({bool ok, String message})> _requestOtp(String purpose) async {
     loading();
     try {
       final dio = getIt<Dio>();
       final res = await dio.post('/admin/vendor/otp/send', data: {'purpose': purpose});
       dismissLoading();
-      if (res.statusCode == 200) {
-        final msg = res.data['message']?.toString() ?? 'Verification OTP dispatched to your registered contact.';
-        context.showSnackBar(msg);
+      if (res.statusCode == 200 && res.data is Map && res.data['success'] != false) {
+        final msg = res.data['message']?.toString() ??
+            '6-digit verification code sent to your registered email & phone.';
+        if (mounted) context.showSnackBar(msg);
+        return (ok: true, message: msg);
       }
+      final errMsg = (res.data is Map ? res.data['message']?.toString() : null) ??
+          'Could not send verification code. Please tap Resend Code.';
+      if (mounted) context.showSnackBar(errMsg);
+      return (ok: false, message: errMsg);
     } catch (e) {
       dismissLoading();
-      context.showSnackBar('Failed to dispatch OTP: ${e.toString()}');
+      String errMsg = 'Failed to send OTP. Tap Resend Code to try again.';
+      if (e is DioException && e.response?.data is Map) {
+        errMsg = e.response?.data['message']?.toString() ?? errMsg;
+      }
+      if (mounted) context.showSnackBar(errMsg);
+      return (ok: false, message: errMsg);
     }
   }
 
@@ -244,7 +255,7 @@ class _VendorWalletViewState extends State<VendorWalletView> with SingleTickerPr
       context.showSnackBar('Please resolve your account number first.');
       return;
     }
-    await _requestOtp('bank_account_update');
+    var otpStatus = await _requestOtp('bank_account_update');
 
     final otpCtrl = TextEditingController();
     if (!mounted) return;
@@ -265,18 +276,28 @@ class _VendorWalletViewState extends State<VendorWalletView> with SingleTickerPr
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF1B3A0A).withValues(alpha: 0.08),
+                  color: (otpStatus.ok ? const Color(0xFF1B3A0A) : Colors.red).withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFF1B3A0A).withValues(alpha: 0.2)),
+                  border: Border.all(
+                    color: (otpStatus.ok ? const Color(0xFF1B3A0A) : Colors.red).withValues(alpha: 0.25),
+                  ),
                 ),
-                child: const Row(
+                child: Row(
                   children: [
-                    Icon(Icons.mark_email_read_outlined, size: 16, color: Color(0xFF1B3A0A)),
-                    Gap(8),
+                    Icon(
+                      otpStatus.ok ? Icons.mark_email_read_outlined : Icons.warning_amber_rounded,
+                      size: 16,
+                      color: otpStatus.ok ? const Color(0xFF1B3A0A) : Colors.red.shade700,
+                    ),
+                    const Gap(8),
                     Expanded(
                       child: Text(
-                        'A 6-digit code has been dispatched to your email and phone.',
-                        style: TextStyle(fontSize: 11, color: Color(0xFF1B3A0A), fontWeight: FontWeight.w600),
+                        otpStatus.message,
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: otpStatus.ok ? const Color(0xFF1B3A0A) : Colors.red.shade700,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                   ],
@@ -288,7 +309,7 @@ class _VendorWalletViewState extends State<VendorWalletView> with SingleTickerPr
                 keyboardType: TextInputType.number,
                 decoration: InputDecoration(
                   labelText: 'Enter 6-Digit OTP',
-                  hintText: '123456',
+                  hintText: 'Enter 6-digit code',
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                 ),
               ),
@@ -297,7 +318,8 @@ class _VendorWalletViewState extends State<VendorWalletView> with SingleTickerPr
                 alignment: Alignment.centerRight,
                 child: TextButton.icon(
                   onPressed: () async {
-                    await _requestOtp('bank_account_update');
+                    final next = await _requestOtp('bank_account_update');
+                    setDialogState(() => otpStatus = next);
                   },
                   icon: const Icon(Icons.refresh, size: 14),
                   label: const Text('Resend Code', style: TextStyle(fontSize: 12)),
@@ -342,7 +364,7 @@ class _VendorWalletViewState extends State<VendorWalletView> with SingleTickerPr
       context.showSnackBar('Please configure your payout bank account first.');
       return;
     }
-    await _requestOtp('payout_request');
+    var otpStatus = await _requestOtp('payout_request');
 
     final balances = _normalizedBalances();
     final availableCurrencies = balances.keys.toList();
@@ -360,55 +382,100 @@ class _VendorWalletViewState extends State<VendorWalletView> with SingleTickerPr
       builder: (dialogCtx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
           title: const Text('Request Payout Withdrawal'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Payout Bank: ${_bankAccount?['bank_name'] ?? ''} (${_bankAccount?['account_number'] ?? ''})'),
-              const Gap(12),
-              if (availableCurrencies.length > 1) ...[
-                DropdownButtonFormField<String>(
-                  value: selectedCurrency,
-                  isExpanded: true,
-                  decoration: InputDecoration(
-                    labelText: 'Select Payout Currency',
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Payout Bank: ${_bankAccount?['bank_name'] ?? ''} (${_bankAccount?['account_number'] ?? ''})'),
+                const Gap(12),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: (otpStatus.ok ? const Color(0xFF1B3A0A) : Colors.red).withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: (otpStatus.ok ? const Color(0xFF1B3A0A) : Colors.red).withValues(alpha: 0.25),
+                    ),
                   ),
-                  items: availableCurrencies.map((c) {
-                    final bal = _formatAmount(balances[c] ?? 0);
-                    return DropdownMenuItem(
-                      value: c,
-                      child: Text('$c (${_getCurrencySymbol(c)}$bal available)'),
-                    );
-                  }).toList(),
-                  onChanged: (val) {
-                    if (val != null) setDialogState(() => selectedCurrency = val);
-                  },
+                  child: Row(
+                    children: [
+                      Icon(
+                        otpStatus.ok ? Icons.mark_email_read_outlined : Icons.warning_amber_rounded,
+                        size: 16,
+                        color: otpStatus.ok ? const Color(0xFF1B3A0A) : Colors.red.shade700,
+                      ),
+                      const Gap(8),
+                      Expanded(
+                        child: Text(
+                          otpStatus.message,
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: otpStatus.ok ? const Color(0xFF1B3A0A) : Colors.red.shade700,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
                 const Gap(12),
+                if (availableCurrencies.length > 1) ...[
+                  DropdownButtonFormField<String>(
+                    value: selectedCurrency,
+                    isExpanded: true,
+                    decoration: InputDecoration(
+                      labelText: 'Select Payout Currency',
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    ),
+                    items: availableCurrencies.map((c) {
+                      final bal = _formatAmount(balances[c] ?? 0);
+                      return DropdownMenuItem(
+                        value: c,
+                        child: Text('$c (${_getCurrencySymbol(c)}$bal available)'),
+                      );
+                    }).toList(),
+                    onChanged: (val) {
+                      if (val != null) setDialogState(() => selectedCurrency = val);
+                    },
+                  ),
+                  const Gap(12),
+                ],
+                TextField(
+                  controller: _payoutAmountCtrl,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  decoration: InputDecoration(
+                    labelText: 'Amount ($selectedCurrency)',
+                    hintText: 'e.g. 50000',
+                    prefixText: _getCurrencySymbol(selectedCurrency),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                  ),
+                ),
+                const Gap(12),
+                TextField(
+                  controller: otpCtrl,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(
+                    labelText: 'Enter 6-Digit OTP',
+                    hintText: 'Enter 6-digit code',
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                  ),
+                ),
+                const Gap(6),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton.icon(
+                    onPressed: () async {
+                      final next = await _requestOtp('payout_request');
+                      setDialogState(() => otpStatus = next);
+                    },
+                    icon: const Icon(Icons.refresh, size: 14),
+                    label: const Text('Resend OTP', style: TextStyle(fontSize: 12)),
+                  ),
+                ),
               ],
-              TextField(
-                controller: _payoutAmountCtrl,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                decoration: InputDecoration(
-                  labelText: 'Amount ($selectedCurrency)',
-                  hintText: 'e.g. 50000',
-                  prefixText: _getCurrencySymbol(selectedCurrency),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-                ),
-              ),
-              const Gap(12),
-              TextField(
-                controller: otpCtrl,
-                keyboardType: TextInputType.number,
-                decoration: InputDecoration(
-                  labelText: 'Enter 6-Digit OTP',
-                  hintText: '123456',
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-                ),
-              ),
-            ],
+            ),
           ),
           actions: [
             TextButton(onPressed: () => Navigator.of(dialogCtx).pop(false), child: const Text('Cancel')),
