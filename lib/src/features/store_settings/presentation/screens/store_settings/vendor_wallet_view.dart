@@ -575,8 +575,35 @@ class _VendorWalletViewState extends State<VendorWalletView> with SingleTickerPr
           ..._ledger.map((item) {
             final type = (item['transaction_type'] ?? item['type'] ?? 'credit').toString();
             final amount = item['amount'] ?? 0;
-            final currencyCode = (item['currency_code'] ?? item['currency'] ?? 'NGN').toString();
+            final meta = item['metadata'] is Map ? Map<String, dynamic>.from(item['metadata'] as Map) : const <String, dynamic>{};
+            final accountsList = (_walletData?['accounts'] as List<dynamic>?) ?? const [];
+            String? accCurrency;
+            final accId = item['wallet_account_id']?.toString();
+            if (accId != null) {
+              for (final a in accountsList) {
+                if (a is Map && a['id']?.toString() == accId) {
+                  accCurrency = a['currency']?.toString();
+                  break;
+                }
+              }
+            }
+            final currencyCode = (item['currency_code'] ??
+                    item['currency'] ??
+                    meta['credited_currency'] ??
+                    meta['currency'] ??
+                    accCurrency ??
+                    primaryCurrency)
+                .toString();
             final isCredit = type.toLowerCase() == 'credit' || type.toLowerCase() == 'deposit';
+            final orderId = meta['order_id']?.toString();
+            final origCur = meta['order_currency']?.toString();
+            final origSub = meta['items_subtotal_major'];
+            final hasFxNote = origCur != null && origSub != null && origCur.toLowerCase() != currencyCode.toLowerCase();
+            final subtitleParts = <String>[
+              item['created_at']?.toString().split('T').first ?? '',
+              currencyCode.toUpperCase(),
+              if (hasFxNote) 'from ${_getCurrencySymbol(origCur)}$origSub',
+            ].where((s) => s.isNotEmpty).join(' • ');
             return Card(
               margin: const EdgeInsets.only(bottom: 10),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -589,8 +616,13 @@ class _VendorWalletViewState extends State<VendorWalletView> with SingleTickerPr
                     size: 20,
                   ),
                 ),
-                title: Text(item['description'] ?? 'Transaction', style: const TextStyle(fontWeight: FontWeight.w600)),
-                subtitle: Text('${item['created_at']?.toString().split('T').first ?? ''} • ${currencyCode.toUpperCase()}'),
+                title: Text(
+                  item['description'] ?? (orderId != null ? 'Order Credit ($orderId)' : 'Transaction'),
+                  style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                subtitle: Text(subtitleParts),
                 trailing: Text(
                   '${isCredit ? "+" : "-"}${_getCurrencySymbol(currencyCode)}$amount',
                   style: TextStyle(
