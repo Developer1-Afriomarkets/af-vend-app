@@ -40,6 +40,64 @@ class _VendorWalletViewState extends State<VendorWalletView> with SingleTickerPr
   Map<String, dynamic>? _bankAccount;
   List<dynamic> _ledger = [];
   List<dynamic> _payouts = [];
+  String _selectedCurrency = 'NGN';
+  bool _filterByCurrency = true;
+  bool _didInitCurrency = false;
+
+  /// Normalizes wallet balances across accounts & total_balance into UPPERCASE currency keys.
+  Map<String, double> _normalizedBalances() {
+    final map = <String, double>{};
+    final accountsList = (_walletData?['accounts'] as List<dynamic>?) ?? const [];
+    for (final a in accountsList) {
+      if (a is Map) {
+        final code = (a['currency'] ?? '').toString().trim().toUpperCase();
+        if (code.isEmpty) continue;
+        final bal = double.tryParse(a['balance']?.toString() ?? '0') ?? 0.0;
+        map[code] = (map[code] ?? 0.0) + bal;
+      }
+    }
+    if (map.isEmpty) {
+      final wallet = _walletData?['wallet'] as Map<String, dynamic>?;
+      final totalBalanceMap = (wallet?['total_balance'] as Map<String, dynamic>?) ?? {};
+      for (final entry in totalBalanceMap.entries) {
+        final code = entry.key.toString().trim().toUpperCase();
+        if (code.isEmpty) continue;
+        final bal = double.tryParse(entry.value?.toString() ?? '0') ?? 0.0;
+        map[code] = bal;
+      }
+    }
+    return map;
+  }
+
+  /// Resolves a transaction's immutable currency without falling back to _selectedCurrency.
+  String _resolveTxCurrency(dynamic item) {
+    if (item is! Map) return '';
+    final meta = item['metadata'] is Map
+        ? Map<String, dynamic>.from(item['metadata'] as Map)
+        : const <String, dynamic>{};
+    final accountsList = (_walletData?['accounts'] as List<dynamic>?) ?? const [];
+    String? accCurrency;
+    final accId = item['wallet_account_id']?.toString();
+    if (accId != null) {
+      for (final a in accountsList) {
+        if (a is Map && a['id']?.toString() == accId) {
+          accCurrency = a['currency']?.toString();
+          break;
+        }
+      }
+    }
+    final raw = item['currency'] ??
+        item['currency_code'] ??
+        meta['credited_currency'] ??
+        meta['currency'] ??
+        accCurrency ??
+        '';
+    return raw.toString().trim().toUpperCase();
+  }
+
+  String _formatAmount(double val) {
+    return val.toStringAsFixed(2);
+  }
 
   // Bank Setup Controls
   List<Map<String, dynamic>> _banks = [];
@@ -87,6 +145,17 @@ class _VendorWalletViewState extends State<VendorWalletView> with SingleTickerPr
             (_walletData?['wallet'] is Map
                 ? (_walletData!['wallet']['transactions'] as List<dynamic>?) ?? []
                 : []);
+        if (!_didInitCurrency) {
+          final balances = _normalizedBalances();
+          if ((balances['NGN'] ?? 0) > 0) {
+            _selectedCurrency = 'NGN';
+          } else if (balances.isNotEmpty) {
+            final sorted = balances.entries.toList()
+              ..sort((a, b) => b.value.compareTo(a.value));
+            _selectedCurrency = sorted.first.key;
+          }
+          _didInitCurrency = true;
+        }
       }
 
       // Load Payout History
@@ -275,15 +344,12 @@ class _VendorWalletViewState extends State<VendorWalletView> with SingleTickerPr
     }
     await _requestOtp('payout_request');
 
-    final wallet = _walletData?['wallet'] as Map<String, dynamic>?;
-    final totalBalanceMap = (wallet?['total_balance'] as Map<String, dynamic>?) ?? {};
-    final availableCurrencies = <String>[];
-    for (final key in totalBalanceMap.keys) {
-      final k = key.toString().toUpperCase();
-      if (!availableCurrencies.contains(k)) availableCurrencies.add(k);
-    }
+    final balances = _normalizedBalances();
+    final availableCurrencies = balances.keys.toList();
     if (availableCurrencies.isEmpty) availableCurrencies.addAll(['NGN', 'USD']);
-    String selectedCurrency = availableCurrencies.contains('NGN') ? 'NGN' : availableCurrencies.first;
+    String selectedCurrency = availableCurrencies.contains(_selectedCurrency)
+        ? _selectedCurrency
+        : (availableCurrencies.contains('NGN') ? 'NGN' : availableCurrencies.first);
 
     final otpCtrl = TextEditingController();
     _payoutAmountCtrl.clear();
@@ -310,7 +376,7 @@ class _VendorWalletViewState extends State<VendorWalletView> with SingleTickerPr
                     contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   ),
                   items: availableCurrencies.map((c) {
-                    final bal = totalBalanceMap[c] ?? 0;
+                    final bal = _formatAmount(balances[c] ?? 0);
                     return DropdownMenuItem(
                       value: c,
                       child: Text('$c (${_getCurrencySymbol(c)}$bal available)'),
@@ -460,11 +526,30 @@ class _VendorWalletViewState extends State<VendorWalletView> with SingleTickerPr
   }
 
   Widget _buildOverviewTab(bool isDark) {
-    final wallet = _walletData?['wallet'] as Map<String, dynamic>?;
-    final totalBalanceMap = (wallet?['total_balance'] as Map<String, dynamic>?) ?? {};
-    final primaryCurrency = totalBalanceMap.containsKey('NGN') ? 'NGN' : (totalBalanceMap.keys.firstOrNull ?? 'NGN');
-    final primaryBalance = totalBalanceMap[primaryCurrency] ?? 0;
-    final otherCurrencies = totalBalanceMap.keys.where((c) => c != primaryCurrency).toList();
+    final balances = _normalizedBalances();
+    final allCurrencies = balances.keys.isNotEmpty
+        ? balances.keys.toList()
+        : <String>['NGN'];
+    final activeCurrency = allCurrencies.contains(_selectedCurrency)
+        ? _selectedCurrency
+        : (allCurrencies.contains('NGN') ? 'NGN' : allCurrencies.first);
+    final activeBalance = balances[activeCurrency] ?? 0.0;
+
+    // Pending escrow in activeCurrency
+    double pendingInActive = 0.0;
+    for (final tx in _ledger) {
+      if (tx is Map && (tx['status']?.toString().toLowerCase() ?? '') == 'pending') {
+        if (_resolveTxCurrency(tx) == activeCurrency) {
+          final isCred = (tx['transaction_type'] ?? tx['type'] ?? 'credit').toString().toLowerCase() == 'credit';
+          final amt = double.tryParse(tx['amount']?.toString() ?? '0') ?? 0.0;
+          pendingInActive += isCred ? amt : -amt;
+        }
+      }
+    }
+
+    final visibleLedger = _filterByCurrency
+        ? _ledger.where((tx) => _resolveTxCurrency(tx) == activeCurrency).toList()
+        : _ledger;
 
     return ListView(
       padding: const EdgeInsets.all(16.0),
@@ -506,7 +591,7 @@ class _VendorWalletViewState extends State<VendorWalletView> with SingleTickerPr
                             ? 'Available Courier Earnings'
                             : AppScopeService.isAdmin
                                 ? 'Platform Master Treasury'
-                                : 'Merchant Clearing Balance',
+                                : 'Merchant Clearing Balance ($activeCurrency)',
                     style: const TextStyle(color: Colors.white70, fontSize: 13),
                   ),
                   Container(
@@ -518,29 +603,70 @@ class _VendorWalletViewState extends State<VendorWalletView> with SingleTickerPr
               ),
               const Gap(8),
               Text(
-                '${_getCurrencySymbol(primaryCurrency)}${primaryBalance.toString()} $primaryCurrency',
-                style: const TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.bold),
+                '${_getCurrencySymbol(activeCurrency)}${_formatAmount(activeBalance)} $activeCurrency',
+                style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.bold),
               ),
-              if (otherCurrencies.isNotEmpty) ...[
-                const Gap(8),
+              if (pendingInActive > 0) ...[
+                const Gap(4),
+                Text(
+                  '${_getCurrencySymbol(activeCurrency)}${_formatAmount(pendingInActive)} pending in escrow',
+                  style: const TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w500),
+                ),
+              ],
+              if (allCurrencies.isNotEmpty) ...[
+                const Gap(12),
                 Wrap(
                   spacing: 8,
                   runSpacing: 6,
-                  children: otherCurrencies.map((c) {
-                    final amt = totalBalanceMap[c] ?? 0;
-                    return Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.18),
+                  children: [
+                    ...allCurrencies.map((c) {
+                      final amt = balances[c] ?? 0.0;
+                      final isSelected = _filterByCurrency && c == activeCurrency;
+                      return InkWell(
+                        onTap: () => setState(() {
+                          _selectedCurrency = c;
+                          _filterByCurrency = true;
+                        }),
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: Colors.white24),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                          decoration: BoxDecoration(
+                            color: isSelected ? Colors.white : Colors.white.withOpacity(0.18),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: isSelected ? Colors.white : Colors.white24),
+                          ),
+                          child: Text(
+                            '${_getCurrencySymbol(c)}${_formatAmount(amt)} $c',
+                            style: TextStyle(
+                              color: isSelected ? const Color(0xFF1B3A0A) : Colors.white,
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      );
+                    }),
+                    InkWell(
+                      onTap: () => setState(() => _filterByCurrency = false),
+                      borderRadius: BorderRadius.circular(10),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                        decoration: BoxDecoration(
+                          color: !_filterByCurrency ? Colors.white : Colors.white.withOpacity(0.18),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: !_filterByCurrency ? Colors.white : Colors.white24),
+                        ),
+                        child: Text(
+                          'All (${_ledger.length})',
+                          style: TextStyle(
+                            color: !_filterByCurrency ? const Color(0xFF1B3A0A) : Colors.white,
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                       ),
-                      child: Text(
-                        '${_getCurrencySymbol(c)}$amt $c',
-                        style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold),
-                      ),
-                    );
-                  }).toList(),
+                    ),
+                  ],
                 ),
               ],
               const Gap(16),
@@ -564,44 +690,51 @@ class _VendorWalletViewState extends State<VendorWalletView> with SingleTickerPr
           ),
         ),
         const Gap(20),
-        const Text('Recent Wallet Ledger Activity', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-        const Gap(10),
-        if (_ledger.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 24.0),
-            child: Center(child: Text('No recent wallet transactions found.', style: TextStyle(color: Colors.grey))),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              _filterByCurrency
+                  ? '$activeCurrency Ledger (${visibleLedger.length})'
+                  : 'All Wallets Ledger (${visibleLedger.length})',
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            ),
+            if (_filterByCurrency && _ledger.length > visibleLedger.length)
+              TextButton(
+                onPressed: () => setState(() => _filterByCurrency = false),
+                child: Text('View All (${_ledger.length})', style: const TextStyle(fontSize: 12)),
+              ),
+          ],
+        ),
+        const Gap(8),
+        if (visibleLedger.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 24.0),
+            child: Center(
+              child: Text(
+                _filterByCurrency
+                    ? 'No $activeCurrency transactions recorded yet.'
+                    : 'No recent wallet transactions found.',
+                style: const TextStyle(color: Colors.grey),
+              ),
+            ),
           )
         else
-          ..._ledger.map((item) {
+          ...visibleLedger.map((item) {
             final type = (item['transaction_type'] ?? item['type'] ?? 'credit').toString();
             final amount = item['amount'] ?? 0;
             final meta = item['metadata'] is Map ? Map<String, dynamic>.from(item['metadata'] as Map) : const <String, dynamic>{};
-            final accountsList = (_walletData?['accounts'] as List<dynamic>?) ?? const [];
-            String? accCurrency;
-            final accId = item['wallet_account_id']?.toString();
-            if (accId != null) {
-              for (final a in accountsList) {
-                if (a is Map && a['id']?.toString() == accId) {
-                  accCurrency = a['currency']?.toString();
-                  break;
-                }
-              }
-            }
-            final currencyCode = (item['currency_code'] ??
-                    item['currency'] ??
-                    meta['credited_currency'] ??
-                    meta['currency'] ??
-                    accCurrency ??
-                    primaryCurrency)
-                .toString();
+            final currencyCode = _resolveTxCurrency(item);
             final isCredit = type.toLowerCase() == 'credit' || type.toLowerCase() == 'deposit';
             final orderId = meta['order_id']?.toString();
             final origCur = meta['order_currency']?.toString();
             final origSub = meta['items_subtotal_major'];
-            final hasFxNote = origCur != null && origSub != null && origCur.toLowerCase() != currencyCode.toLowerCase();
+            final hasFxNote = origCur != null && origSub != null && currencyCode.isNotEmpty && origCur.toUpperCase() != currencyCode;
+            final statusStr = (item['status'] ?? '').toString().toUpperCase();
             final subtitleParts = <String>[
               item['created_at']?.toString().split('T').first ?? '',
-              currencyCode.toUpperCase(),
+              if (currencyCode.isNotEmpty) currencyCode,
+              if (statusStr.isNotEmpty) statusStr,
               if (hasFxNote) 'from ${_getCurrencySymbol(origCur)}$origSub',
             ].where((s) => s.isNotEmpty).join(' • ');
             return Card(
@@ -624,7 +757,7 @@ class _VendorWalletViewState extends State<VendorWalletView> with SingleTickerPr
                 ),
                 subtitle: Text(subtitleParts),
                 trailing: Text(
-                  '${isCredit ? "+" : "-"}${_getCurrencySymbol(currencyCode)}$amount',
+                  '${isCredit ? "+" : "-"}${currencyCode.isNotEmpty ? _getCurrencySymbol(currencyCode) : ""}$amount',
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
                     color: isCredit ? Colors.green.shade700 : Colors.red.shade700,
