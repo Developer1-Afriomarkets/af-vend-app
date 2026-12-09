@@ -235,7 +235,7 @@ class _UrlConfigureViewState extends State<UrlConfigureView> {
                 child: TextFormField(
                   controller: textCtrl,
                   style: smallTextStyle,
-                  decoration: const InputDecoration(hintText: 'https://medusajs.com'),
+                  decoration: const InputDecoration(hintText: 'https://eke.afriomarkets.com'),
                   validator: (val) {
                     if (val == null || val.isEmpty) {
                       return 'Field is required';
@@ -272,7 +272,7 @@ class _UrlConfigureViewState extends State<UrlConfigureView> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Divider(),
-                    Text('Medusa Version', style: context.bodyMedium),
+                    Text('API Version', style: context.bodyMedium),
                     const Gap(12.0),
                     SizedBox(
                       width: double.maxFinite,

@@ -10,8 +10,8 @@ class PriceListsLoadingPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const priceList = PriceList(
-        title: 'Medusa Js',
-        description: 'Medusa Js Price List',
+        title: 'Afriomarkets Wholesale',
+        description: 'Afriomarkets Price List',
         type: PriceListType.sale,
         status: PriceListStatus.active,
         id: '',

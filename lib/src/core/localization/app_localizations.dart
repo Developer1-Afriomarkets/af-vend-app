@@ -246,7 +246,7 @@ abstract class AppLocalizations {
   /// No description provided for @analyticsPreferencesDisclaimer.
   ///
   /// In en, this message translates to:
-  /// **'To create the most compelling e-commerce experience we would like to gain insights in how you use Medusa. User insights allow us to build a better, more engaging, and more usable products. We only collect data for product improvements. Read what data we gather in our'**
+  /// **'To create the most compelling e-commerce experience we would like to gain insights in how you use Afriomarkets. User insights allow us to build a better, more engaging, and more usable products. We only collect data for product improvements. Read what data we gather in our'**
   String get analyticsPreferencesDisclaimer;
 
   /// No description provided for @analyticsPreferencesDocumentation.
@@ -793,7 +793,7 @@ abstract class AppLocalizations {
   /// No description provided for @loginCardLogInToMedusa.
   ///
   /// In en, this message translates to:
-  /// **'Log in to Medusa'**
+  /// **'Log in to Afriomarkets'**
   String get loginCardLogInToMedusa;
 
   /// No description provided for @loginCardEmail.
@@ -3373,7 +3373,7 @@ abstract class AppLocalizations {
   /// No description provided for @templatesManageTheSettingsForYourMedusaStore.
   ///
   /// In en, this message translates to:
-  /// **'Manage the settings for your Medusa store'**
+  /// **'Manage the settings for your Afriomarkets store'**
   String get templatesManageTheSettingsForYourMedusaStore;
 
   /// No description provided for @transferOrdersModalInfo.
@@ -5547,7 +5547,7 @@ abstract class AppLocalizations {
   /// No description provided for @giftCardsManage.
   ///
   /// In en, this message translates to:
-  /// **'Manage the Gift Cards of your Medusa store'**
+  /// **'Manage the Gift Cards of your Afriomarkets store'**
   String get giftCardsManage;
 
   /// No description provided for @giftCardsAreYouReadyToSellYourFirstGiftCard.
@@ -6987,7 +6987,7 @@ abstract class AppLocalizations {
   /// No description provided for @refundSystemPaymentDisclaimer.
   ///
   /// In en, this message translates to:
-  /// **'One or more of your payments is a system payment. Be aware, that captures and refunds are not handled by Medusa for such payments.'**
+  /// **'One or more of your payments is a system payment. Be aware, that captures and refunds are not handled by Afriomarkets for such payments.'**
   String get refundSystemPaymentDisclaimer;
 
   /// No description provided for @refundDetails.
@@ -10893,7 +10893,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsMedusaStore.
   ///
   /// In en, this message translates to:
-  /// **'Medusa Store'**
+  /// **'Afriomarkets Store'**
   String get settingsMedusaStore;
 
   /// No description provided for @settingsAdvancedSettings.
@@ -10977,7 +10977,7 @@ abstract class AppLocalizations {
   /// No description provided for @personalInformationManageYourMedusaProfile.
   ///
   /// In en, this message translates to:
-  /// **'Manage your Medusa profile'**
+  /// **'Manage your Afriomarkets profile'**
   String get personalInformationManageYourMedusaProfile;
 
   /// No description provided for @personalInformationLanguageSettingsTitle.
@@ -10989,7 +10989,7 @@ abstract class AppLocalizations {
   /// No description provided for @personalInformationLanguageSettingsDescription.
   ///
   /// In en, this message translates to:
-  /// **'Adjust the language of Medusa Admin'**
+  /// **'Adjust the language of Afriomarkets Vendor'**
   String get personalInformationLanguageSettingsDescription;
 
   /// No description provided for @personalInformationLanguageSettingsHelpUsTranslate.
@@ -11019,7 +11019,7 @@ abstract class AppLocalizations {
   /// No description provided for @usageInsightsShareUsageInsightsAndHelpUsImproveMedusa.
   ///
   /// In en, this message translates to:
-  /// **'Share usage insights and help us improve Medusa'**
+  /// **'Share usage insights and help us improve Afriomarkets'**
   String get usageInsightsShareUsageInsightsAndHelpUsImproveMedusa;
 
   /// No description provided for @usageInsightsEditPreferences.
@@ -12023,7 +12023,7 @@ abstract class AppLocalizations {
   /// No description provided for @taxesAutomaticallyApplyTaxCalculationsToCarts.
   ///
   /// In en, this message translates to:
-  /// **'When checked Medusa will automatically apply tax calculations to Carts in this Region. When unchecked you will have to manually compute taxes at checkout. Manual taxes are recommended if using a 3rd party tax provider to avoid performing too many requests'**
+  /// **'When checked Afriomarkets will automatically apply tax calculations to Carts in this Region. When unchecked you will have to manually compute taxes at checkout. Manual taxes are recommended if using a 3rd party tax provider to avoid performing too many requests'**
   String get taxesAutomaticallyApplyTaxCalculationsToCarts;
 
   /// No description provided for @taxesApplyTaxToGiftCards.
@@ -12161,7 +12161,7 @@ abstract class AppLocalizations {
   /// No description provided for @usersManageUsersOfYourMedusaStore.
   ///
   /// In en, this message translates to:
-  /// **'Manage users of your Medusa Store'**
+  /// **'Manage users of your Afriomarkets Store'**
   String get usersManageUsersOfYourMedusaStore;
 
   /// No description provided for @usersCountOne.

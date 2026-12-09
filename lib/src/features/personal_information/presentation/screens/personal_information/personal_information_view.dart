@@ -91,9 +91,9 @@ class _PersonalInformationViewState extends State<PersonalInformationView> {
                 loading: () => const Skeletonizer(
                     enabled: true,
                     child: PersonalInfoTile(User(
-                      email: 'admin@medusa-test.com',
-                      firstName: 'Medusa',
-                      lastName: 'Js',
+                      email: 'vendor@afriomarkets.com',
+                      firstName: 'Afriomarkets',
+                      lastName: 'Vendor',
                       id: '',
                     ))),
                 user: (user) => ListView(

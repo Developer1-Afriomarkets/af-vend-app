@@ -12,7 +12,7 @@ class RegionsLoadingPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final region =
-        Region(name: 'Medusa', currencyCode: 'USD', countries: countries.take(5).toList(), id: '');
+        Region(name: 'Nigeria', currencyCode: 'USD', countries: countries.take(5).toList(), id: '');
     return Skeletonizer(
       enabled: true,
       child: Column(

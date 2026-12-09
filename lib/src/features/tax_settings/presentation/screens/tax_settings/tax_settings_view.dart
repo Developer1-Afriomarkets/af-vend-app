@@ -264,7 +264,7 @@ class _TaxSettingsViewState extends State<TaxSettingsView> {
                                   tileColor: context.theme.dialogBackgroundColor,
                                   leading: const Icon(Icons.info),
                                   title: Text(
-                                    'When checked Medusa will automatically apply tax calculations to Carts in this Region. When unchecked you will have to manually compute taxes at checkout. Manual taxes are recommended if using a 3rd party tax provider to avoid performing too many requests',
+                                    'When checked Afriomarkets will automatically apply tax calculations to Carts in this Region. When unchecked you will have to manually compute taxes at checkout. Manual taxes are recommended if using a 3rd party tax provider to avoid performing too many requests',
                                     style: context.bodySmall?.copyWith(color: manatee),
                                     textAlign: TextAlign.justify,
                                   ),

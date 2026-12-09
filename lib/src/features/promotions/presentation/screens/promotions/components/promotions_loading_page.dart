@@ -9,7 +9,7 @@ class PromotionsLoadingPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final discount = Promotion(code: 'MEDUSA', id: '');
+    final discount = Promotion(code: 'AFRIO10', id: '');
     return Skeletonizer(
       enabled: true,
       child: Column(

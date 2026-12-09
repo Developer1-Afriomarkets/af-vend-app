@@ -165,7 +165,7 @@ class MedusaV1ResponseTransformer extends Interceptor {
         if (data['store_id'] != null) invitePayload['store_id'] = data['store_id'];
         if (data['metadata'] is Map) invitePayload['metadata'] = data['metadata'];
         options.data = invitePayload;
-        debugPrint('[V1Transformer] Transformed invite payload for Medusa V1: ${options.data}');
+        debugPrint('[V1Transformer] Transformed invite payload for Commerce V1: ${options.data}');
       }
     }
 

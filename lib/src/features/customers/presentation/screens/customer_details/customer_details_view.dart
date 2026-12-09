@@ -176,7 +176,7 @@ class _CustomerDetailsViewState extends State<CustomerDetailsView> {
                           pinned: true,
                           delegate: Delegate(
                               Customer(
-                                email: 'Medusa@js.com',
+                                email: 'customer@afriomarkets.com',
                                 createdAt: DateTime.now(),
                                 id: '',
                                 hasAccount: false,

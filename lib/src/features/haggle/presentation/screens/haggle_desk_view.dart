@@ -460,7 +460,7 @@ class _HaggleThreadViewState extends State<_HaggleThreadView> {
           });
         }
       } catch (e) {
-        debugPrint('[HaggleDesk] Medusa discount creation notice: $e');
+        debugPrint('[HaggleDesk] Promo discount creation notice: $e');
       }
 
       await _supabase.from('haggle_session').update({

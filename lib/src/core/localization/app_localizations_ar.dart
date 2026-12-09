@@ -92,7 +92,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get analyticsPreferencesDisclaimer =>
-      'لإنشاء أكثر تجربة تجارة إلكترونية شيقة، نود الحصول على رؤى حول كيفية استخدامك لـ Medusa. تسمح لنا رؤى المستخدمين ببناء منتج أفضل وأكثر جاذبية وأكثر قابلية للاستخدام. نحن نجمع البيانات فقط لتحسين المنتجات. اقرأ البيانات التي نجمعها في';
+      'لإنشاء أكثر تجربة تجارة إلكترونية شيقة، نود الحصول على رؤى حول كيفية استخدامك لـ Afriomarkets. تسمح لنا رؤى المستخدمين ببناء منتج أفضل وأكثر جاذبية وأكثر قابلية للاستخدام. نحن نجمع البيانات فقط لتحسين المنتجات. اقرأ البيانات التي نجمعها في';
 
   @override
   String get analyticsPreferencesDocumentation => 'وثائقنا';
@@ -395,7 +395,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get loginCardNoMatch => 'هذه البيانات غير مطابقة لسجلاتنا.';
 
   @override
-  String get loginCardLogInToMedusa => 'تسجيل الدخول إلى Medusa';
+  String get loginCardLogInToMedusa => 'تسجيل الدخول إلى Afriomarkets';
 
   @override
   String get loginCardEmail => 'البريد الإلكتروني';
@@ -1762,7 +1762,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get templatesManageTheSettingsForYourMedusaStore =>
-      'إدارة إعدادات متجر Medusa الخاص بك';
+      'إدارة إعدادات متجر Afriomarkets الخاص بك';
 
   @override
   String get transferOrdersModalInfo => 'معلومات';
@@ -2932,7 +2932,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get giftCardsGiftCards => 'بطاقات الهدايا';
 
   @override
-  String get giftCardsManage => 'إدارة بطاقات الهدايا لمتجرك Medusa';
+  String get giftCardsManage => 'إدارة بطاقات الهدايا لمتجرك في Afriomarkets';
 
   @override
   String get giftCardsAreYouReadyToSellYourFirstGiftCard =>
@@ -3715,7 +3715,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get refundSystemPaymentDisclaimer =>
-      'واحد أو أكثر من مدفوعاتك هو دفع نظام. كن على دراية بأن التقاط واسترداد الأموال لا يتم التعامل معها من قِبل Medusa بالنسبة لمثل هذه المدفوعات.';
+      'واحد أو أكثر من مدفوعاتك هو دفع نظام. كن على دراية بأن التقاط واسترداد الأموال لا يتم التعامل معها من قِبل Afriomarkets بالنسبة لمثل هذه المدفوعات.';
 
   @override
   String get refundDetails => 'التفاصيل';
@@ -5859,7 +5859,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get settingsStoreName => 'اسم المتجر';
 
   @override
-  String get settingsMedusaStore => 'متجر Medusa';
+  String get settingsMedusaStore => 'متجر Afriomarkets';
 
   @override
   String get settingsAdvancedSettings => 'الإعدادات المتقدمة';
@@ -5905,14 +5905,14 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get personalInformationManageYourMedusaProfile =>
-      'أدر ملفك الشخصي في Medusa';
+      'أدر ملفك الشخصي في Afriomarkets';
 
   @override
   String get personalInformationLanguageSettingsTitle => 'اللغة';
 
   @override
   String get personalInformationLanguageSettingsDescription =>
-      'عدِّل لغة Medusa Admin';
+      'عدِّل لغة Afriomarkets Vendor';
 
   @override
   String get personalInformationLanguageSettingsHelpUsTranslate =>
@@ -5929,7 +5929,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get usageInsightsShareUsageInsightsAndHelpUsImproveMedusa =>
-      'شارك معلومات الاستخدام وساعدنا على تحسين Medusa';
+      'شارك معلومات الاستخدام وساعدنا على تحسين Afriomarkets';
 
   @override
   String get usageInsightsEditPreferences => 'تعديل التفضيلات';
@@ -6473,7 +6473,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get taxesAutomaticallyApplyTaxCalculationsToCarts =>
-      'عند التحقق سيقوم Medusa تلقائيًا بتطبيق حسابات الضريبة على عربات التسوق في هذه المنطقة. عند عدم التحقق ، سيتعين عليك حساب الضرائب يدويًا عند الخروج. توصى الضرائب اليدوية إذا كنت تستخدم مزود ضريبة خارجي لتجنب تنفيذ الكثير من الطلبات';
+      'عند التحقق سيقوم Afriomarkets تلقائيًا بتطبيق حسابات الضريبة على عربات التسوق في هذه المنطقة. عند عدم التحقق ، سيتعين عليك حساب الضرائب يدويًا عند الخروج. توصى الضرائب اليدوية إذا كنت تستخدم مزود ضريبة خارجي لتجنب تنفيذ الكثير من الطلبات';
 
   @override
   String get taxesApplyTaxToGiftCards => 'تطبيق الضريبة على بطاقات الهدايا؟';
@@ -6545,7 +6545,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get usersManageUsersOfYourMedusaStore =>
-      'أدِر مستخدمي متجر Medusa الخاص بك';
+      'أدِر مستخدمي متجر Afriomarkets الخاص بك';
 
   @override
   String usersCountOne(String count) {

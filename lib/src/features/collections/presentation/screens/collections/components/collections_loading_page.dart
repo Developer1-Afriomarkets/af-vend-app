@@ -13,7 +13,7 @@ class CollectionsLoadingPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final collection = ProductCollection(
         title: 'Collection',
-        handle: 'medusa',
+        handle: 'afriomarkets',
         updatedAt: DateTime.now(),
         id: '');
     return Skeletonizer(

@@ -189,7 +189,7 @@ class MedusaError implements Exception {
 
   @override
   String toString() =>
-      'MedusaError(statusCode: $statusCode, status: ${status.name}, type: $type, code: $code, message: $message, errors: $errors)';
+      'ApiError(statusCode: $statusCode, status: ${status.name}, type: $type, code: $code, message: $message, errors: $errors)';
 
   // ---- Internals ----
 

@@ -10,7 +10,7 @@ class ProductsLoadingPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const product = Product(
-        title: 'Medusa Js Product',
+        title: 'Afriomarkets Product',
         status: ProductStatus.published,
         id: '',
         handle: '',

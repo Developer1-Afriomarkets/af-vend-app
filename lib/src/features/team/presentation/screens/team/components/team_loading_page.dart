@@ -10,9 +10,9 @@ class TeamLoadingPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const user = User(
-      email: 'Medusa@js.com',
+      email: 'member@afriomarkets.com',
       // role: UserRole.admin,
-      firstName: 'Medusa',
+      firstName: 'Afriomarkets',
       lastName: 'Admin', id: '',
     );
     return Skeletonizer(

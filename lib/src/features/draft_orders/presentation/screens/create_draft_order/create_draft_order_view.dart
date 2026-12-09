@@ -230,7 +230,7 @@ class _CreateDraftOrderViewState extends State<CreateDraftOrderView> {
                     //             profileId: '',
                     //             providerId: '',
                     //             priceType: null),
-                    //     customer: customer ?? const Customer(email: 'medusa@js.com'),
+                    //     customer: customer ?? const Customer(email: 'customer@afriomarkets.com'),
                     //     shippingAddress: shippingAddress ?? const Address(),
                     //     billingAddress: billingAddress ?? const Address(),
                     //   ),

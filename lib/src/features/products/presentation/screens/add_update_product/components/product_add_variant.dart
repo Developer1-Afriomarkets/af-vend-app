@@ -501,7 +501,7 @@ class _ProductAddVariantViewState extends State<ProductAddVariantView> {
                               title: Text('Manage inventory',
                                   style: largeTextStyle),
                               subtitle: Text(
-                                  'When checked Medusa will regulate the inventory when orders and returns are made.',
+                                  'When checked Afriomarkets will regulate the inventory when orders and returns are made.',
                                   style:
                                       smallTextStyle?.copyWith(color: manatee)),
                               value: manageInventory,

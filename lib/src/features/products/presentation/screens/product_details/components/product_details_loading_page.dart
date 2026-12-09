@@ -12,11 +12,11 @@ class ProductDetailsLoadingPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const product = Product(
-        title: 'Medusa LongSleeve',
+        title: 'Afriomarkets Classic Tee',
         description:
             'Reimagine the feeling of a classic long-sleeve. With our cotton long-sleeve, everyday essentials no longer have to be ordinary. Made with 100% cotton.',
         subtitle: 'subtitle',
-        handle: 'medusa-longsleeve',
+        handle: 'afriomarkets-classic-tee',
         id: 'id',
         isGiftcard: false,
         status: ProductStatus.draft,

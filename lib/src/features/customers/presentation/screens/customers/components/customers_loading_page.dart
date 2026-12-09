@@ -9,8 +9,8 @@ class CustomersLoadingPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final customer = Customer(
-      email: 'medusa@js.com',
-      firstName: 'Medusa',
+      email: 'customer@afriomarkets.com',
+      firstName: 'Afriomarkets',
       lastName: 'Admin',
       id: '1',
       phone: '1234567890',

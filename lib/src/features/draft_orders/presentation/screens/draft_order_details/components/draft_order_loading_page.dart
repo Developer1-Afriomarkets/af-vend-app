@@ -14,7 +14,7 @@
 //     final draftOrder = DraftOrder(
 //       displayId: 123,
 //       cart: Cart(
-//           email: 'Medusa@js.com',
+//           email: 'customer@afriomarkets.com',
 //           total: 1234,
 //           region: const Region(name: '', currencyCode: 'USD', taxRate: 10),
 //           createdAt: DateTime.now()),

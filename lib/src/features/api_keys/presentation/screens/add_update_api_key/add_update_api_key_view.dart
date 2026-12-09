@@ -127,7 +127,7 @@ class _AddUpdateApiKeyViewState extends State<AddUpdateApiKeyView> {
                         if (!updateMode)
                           Text(
                             widget.type == ApiKeyType.secret
-                                ? 'Create a new secret API key to access the Medusa API as an authenticated admin user.'
+                                ? 'Create a new secret API key to access the Afriomarkets API as an authenticated admin user.'
                                 : 'Create a new publishable API key to limit the scope of requests to specific sales channels.',
                             style: smallTextStyle?.copyWith(color: manatee),
                           ),

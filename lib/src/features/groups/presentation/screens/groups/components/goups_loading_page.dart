@@ -9,7 +9,7 @@ class GroupsLoadingPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const group = CustomerGroup(name: 'Medusa', customers: [], id: '1');
+    const group = CustomerGroup(name: 'Afriomarkets VIP', customers: [], id: '1');
     return Skeletonizer(
       enabled: true,
       child: Column(

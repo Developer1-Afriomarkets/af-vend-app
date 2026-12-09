@@ -90,7 +90,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get analyticsPreferencesDisclaimer =>
-      'To create the most compelling e-commerce experience we would like to gain insights in how you use Medusa. User insights allow us to build a better, more engaging, and more usable products. We only collect data for product improvements. Read what data we gather in our';
+      'To create the most compelling e-commerce experience we would like to gain insights in how you use Afriomarkets. User insights allow us to build a better, more engaging, and more usable products. We only collect data for product improvements. Read what data we gather in our';
 
   @override
   String get analyticsPreferencesDocumentation => 'documentation';
@@ -398,7 +398,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get loginCardNoMatch => 'These credentials do not match our records.';
 
   @override
-  String get loginCardLogInToMedusa => 'Log in to Medusa';
+  String get loginCardLogInToMedusa => 'Log in to Afriomarkets';
 
   @override
   String get loginCardEmail => 'Email';
@@ -1770,7 +1770,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get templatesManageTheSettingsForYourMedusaStore =>
-      'Manage the settings for your Medusa store';
+      'Manage the settings for your Afriomarkets store';
 
   @override
   String get transferOrdersModalInfo => 'Info';
@@ -2953,7 +2953,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get giftCardsGiftCards => 'Gift Cards';
 
   @override
-  String get giftCardsManage => 'Manage the Gift Cards of your Medusa store';
+  String get giftCardsManage => 'Manage the Gift Cards of your Afriomarkets store';
 
   @override
   String get giftCardsAreYouReadyToSellYourFirstGiftCard =>
@@ -3738,7 +3738,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get refundSystemPaymentDisclaimer =>
-      'One or more of your payments is a system payment. Be aware, that captures and refunds are not handled by Medusa for such payments.';
+      'One or more of your payments is a system payment. Be aware, that captures and refunds are not handled by Afriomarkets for such payments.';
 
   @override
   String get refundDetails => 'Details';
@@ -5904,7 +5904,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsStoreName => 'Store name';
 
   @override
-  String get settingsMedusaStore => 'Medusa Store';
+  String get settingsMedusaStore => 'Afriomarkets Store';
 
   @override
   String get settingsAdvancedSettings => 'Advanced settings';
@@ -5950,14 +5950,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get personalInformationManageYourMedusaProfile =>
-      'Manage your Medusa profile';
+      'Manage your Afriomarkets profile';
 
   @override
   String get personalInformationLanguageSettingsTitle => 'Language';
 
   @override
   String get personalInformationLanguageSettingsDescription =>
-      'Adjust the language of Medusa Admin';
+      'Adjust the language of Afriomarkets Vendor';
 
   @override
   String get personalInformationLanguageSettingsHelpUsTranslate =>
@@ -5974,7 +5974,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get usageInsightsShareUsageInsightsAndHelpUsImproveMedusa =>
-      'Share usage insights and help us improve Medusa';
+      'Share usage insights and help us improve Afriomarkets';
 
   @override
   String get usageInsightsEditPreferences => 'Edit preferences';
@@ -6527,7 +6527,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get taxesAutomaticallyApplyTaxCalculationsToCarts =>
-      'When checked Medusa will automatically apply tax calculations to Carts in this Region. When unchecked you will have to manually compute taxes at checkout. Manual taxes are recommended if using a 3rd party tax provider to avoid performing too many requests';
+      'When checked Afriomarkets will automatically apply tax calculations to Carts in this Region. When unchecked you will have to manually compute taxes at checkout. Manual taxes are recommended if using a 3rd party tax provider to avoid performing too many requests';
 
   @override
   String get taxesApplyTaxToGiftCards => 'Apply tax to gift cards?';
@@ -6599,7 +6599,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get usersManageUsersOfYourMedusaStore =>
-      'Manage users of your Medusa Store';
+      'Manage users of your Afriomarkets Store';
 
   @override
   String usersCountOne(String count) {

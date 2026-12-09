@@ -261,7 +261,7 @@ class _DeliveriesDetailsViewState extends State<DeliveriesDetailsView> {
             }
           }
         } catch (e) {
-          debugPrint('Medusa shipment sync notice: $e');
+          debugPrint('Commerce shipment sync notice: $e');
         }
       }
 

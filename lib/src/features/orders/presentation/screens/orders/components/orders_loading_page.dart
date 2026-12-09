@@ -13,7 +13,7 @@ class OrdersLoadingPage extends StatelessWidget {
     final order = Order(
       displayId: 123,
       // customerId: '',
-      // email: 'Medusa@js.com',
+      // email: 'customer@afriomarkets.com',
       // regionId: '',
       // currencyCode: 'USD',
       id: '',

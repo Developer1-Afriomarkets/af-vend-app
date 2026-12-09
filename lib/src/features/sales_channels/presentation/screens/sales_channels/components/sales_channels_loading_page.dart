@@ -10,7 +10,7 @@ class SalesChannelsLoadingPage extends StatelessWidget {
   Widget build(BuildContext context) {
     const salesChannel = SalesChannel(
         name: 'Default Sales Channel',
-        description: 'Created by Medusa',
+        description: 'Afriomarkets Sales Channel',
         id: '',
         isDisabled: false);
     return Skeletonizer(

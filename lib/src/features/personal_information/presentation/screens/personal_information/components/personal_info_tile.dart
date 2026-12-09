@@ -30,7 +30,7 @@ class PersonalInfoTile extends StatelessWidget {
             children: [
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 8.0),
-                child: Text('Manage your Medusa profile',
+                child: Text('Manage your Afriomarkets profile',
                     style: smallTextStyle!.copyWith(color: manatee)),
               ),
               const Divider(),

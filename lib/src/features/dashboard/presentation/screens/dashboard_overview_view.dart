@@ -3362,7 +3362,7 @@ class _DashboardOverviewViewState extends State<DashboardOverviewView> {
                     ),
                     const Gap(8),
                     const Text(
-                      'Select the active delivery run, enter recipient name & handover OTP to confirm delivery in Supabase & Medusa.',
+                      'Select the active delivery run, enter recipient name & handover OTP to confirm delivery on Afriomarkets.',
                       style: TextStyle(fontSize: 12, color: Colors.grey),
                     ),
                     const Gap(14),
@@ -3548,7 +3548,7 @@ class _DashboardOverviewViewState extends State<DashboardOverviewView> {
               ListTile(
                 leading: const Icon(Icons.currency_exchange_rounded, color: Color(0xFF8B5CF6)),
                 title: const Text('Sync Live Platform FX Rates'),
-                subtitle: const Text('Trigger live USD/NGN/GHS/GBP/EUR exchange rate sync on Medusa'),
+                subtitle: const Text('Trigger live USD/NGN/GHS/GBP/EUR exchange rate sync on Afriomarkets'),
                 onTap: () async {
                   Navigator.pop(sheetCtx);
                   try {
