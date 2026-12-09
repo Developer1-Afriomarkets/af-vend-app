@@ -9,6 +9,7 @@ import 'package:medusa_admin/src/features/products/presentation/bloc/product_cru
 import 'package:medusa_admin_dart_client/medusa_admin_dart_client_v2.dart';
 import 'package:medusa_admin/src/core/extensions/context_extension.dart';
 import 'package:medusa_admin/src/core/extensions/snack_bar_extension.dart';
+import 'package:medusa_admin/src/core/widgets/entity_videos_section.dart';
 
 import 'components/index.dart';
 
@@ -165,6 +166,15 @@ class _ProductDetailsViewState extends State<ProductDetailsView> {
                             space,
                             ProductDetailsImages(
                                 product: product, key: imagesKey),
+                            space,
+                            EntityVideosSection(
+                              entityType: 'product',
+                              entityId: product.id,
+                              title: 'Product Videos & Reels',
+                              subtitle:
+                                  'Upload short product showcase clips (MP4/MOV, up to 90s). Automatically synced to storefront and customer apps.',
+                              maxVideos: 5,
+                            ),
                           ],
                         ),
                       );

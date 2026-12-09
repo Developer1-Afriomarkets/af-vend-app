@@ -16,6 +16,7 @@ import 'package:medusa_admin/src/features/regions/presentation/bloc/region_crud/
 import 'package:medusa_admin/src/features/store_details/presentation/bloc/store/store_bloc.dart';
 import 'package:medusa_admin/src/features/store_details/presentation/screens/store_details/store_details_fab.dart';
 import 'package:medusa_admin/src/features/store_details/presentation/screens/store_details/store_update_view.dart';
+import 'package:medusa_admin/src/core/widgets/entity_videos_section.dart';
 import 'package:medusa_admin_dart_client/medusa_admin_dart_client_v2.dart';
 
 @RoutePage()
@@ -407,6 +408,15 @@ class _StoreDetailsViewState extends State<StoreDetailsView> {
                     //     ),
                     //   ),
                     // ),
+                    space,
+                    EntityVideosSection(
+                      entityType: 'store_intro',
+                      entityId: store.id,
+                      title: 'Store Intro & Stall Tour Videos',
+                      subtitle:
+                          'Upload a quick tour of your physical stall to showcase authenticity and build buyer trust.',
+                      maxVideos: 3,
+                    ),
                   ],
                 ),
               ),
