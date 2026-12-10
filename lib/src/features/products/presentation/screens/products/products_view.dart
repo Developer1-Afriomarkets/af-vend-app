@@ -337,9 +337,17 @@ class _ProductsViewState extends State<ProductsView> {
                           )));
                     },
                     onDuplicate: () async {
+                      final baseSlug = (product.handle?.trim().isNotEmpty == true
+                              ? product.handle!
+                              : (product.title ?? 'product'))
+                          .toLowerCase()
+                          .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
+                          .replaceAll(RegExp(r'^-+|-+$'), '');
+                      final copyHandle =
+                          '${baseSlug.isNotEmpty ? baseSlug : 'product'}-copy-${DateTime.now().millisecondsSinceEpoch % 10000}';
                       productCrudBloc.add(ProductCrudEvent.create(CreateProductReq(
-                        title: '${product.title ?? ''} (copy)',
-                        handle: '${product.handle ?? ''}-copy',
+                        title: '${(product.title ?? 'Product').trim()} (copy)',
+                        handle: copyHandle,
                         subtitle: product.subtitle,
                         description: product.description,
                         status: 'draft',

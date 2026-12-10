@@ -112,13 +112,19 @@ class _ProductGeneralInformationState extends State<ProductGeneralInformation> {
             hintText: 'Winter Jacket',
             controller: titleCtrl,
             onSaved: (title) {
+              final cleanTitle = titleCtrl.text.trim().replaceAll(RegExp(r'\s+'), ' ');
+              final cleanHandle = handleCtrl.text
+                  .trim()
+                  .toLowerCase()
+                  .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
+                  .replaceAll(RegExp(r'^-+|-+$'), '');
               widget.onSaved?.call(Product(
-                title: titleCtrl.text,
-                subtitle: subtitleCtrl.text.isEmpty ? null : subtitleCtrl.text,
-                handle: handleCtrl.text,
-                material: materialCtrl.text.isEmpty ? null : materialCtrl.text,
+                title: cleanTitle,
+                subtitle: subtitleCtrl.text.trim().isEmpty ? null : subtitleCtrl.text.trim(),
+                handle: cleanHandle.isEmpty ? null : cleanHandle,
+                material: materialCtrl.text.trim().isEmpty ? null : materialCtrl.text.trim(),
                 description:
-                    descriptionCtrl.text.isEmpty ? null : descriptionCtrl.text,
+                    descriptionCtrl.text.trim().isEmpty ? null : descriptionCtrl.text.trim(),
                 discountable: discountable,
                 status: status,
                 id: '',

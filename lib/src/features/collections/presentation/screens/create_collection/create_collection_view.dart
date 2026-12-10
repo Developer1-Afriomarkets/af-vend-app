@@ -99,11 +99,17 @@ class _CreateCollectionViewState extends State<CreateCollectionView> {
                             context.maybePop();
                             return;
                           }
+                          final cleanTitle = titleCtrl.text.trim().replaceAll(RegExp(r'\s+'), ' ');
+                          final rawHandle = handleCtrl.text.trim().isNotEmpty ? handleCtrl.text : cleanTitle;
+                          final cleanHandle = rawHandle
+                              .toLowerCase()
+                              .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
+                              .replaceAll(RegExp(r'^-+|-+$'), '');
                            collectionCrudBloc.add(CollectionCrudEvent.update(
                               widget.collection!.id,
                               UpdateCollectionReq(
-                                title: titleCtrl.text,
-                                handle: handleCtrl.text.isEmpty ? null : handleCtrl.text,
+                                title: cleanTitle,
+                                handle: cleanHandle.isEmpty ? null : cleanHandle,
                               )));
                         }
                       : () async {
@@ -111,10 +117,16 @@ class _CreateCollectionViewState extends State<CreateCollectionView> {
                           if (!formKey.currentState!.validate()) {
                             return;
                           }
+                          final cleanTitle = titleCtrl.text.trim().replaceAll(RegExp(r'\s+'), ' ');
+                          final rawHandle = handleCtrl.text.trim().isNotEmpty ? handleCtrl.text : cleanTitle;
+                          final cleanHandle = rawHandle
+                              .toLowerCase()
+                              .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
+                              .replaceAll(RegExp(r'^-+|-+$'), '');
                           collectionCrudBloc.add(
                               CollectionCrudEvent.create(CreateCollectionReq(
-                            title: titleCtrl.text,
-                            handle: handleCtrl.text,
+                            title: cleanTitle,
+                            handle: cleanHandle,
                           )));
                         },
                   child: updateCollection

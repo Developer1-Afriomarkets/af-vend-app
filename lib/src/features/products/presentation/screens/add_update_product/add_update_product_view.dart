@@ -1106,11 +1106,18 @@ class _AddUpdateProductViewState extends State<AddUpdateProductView> {
         // Fetch default sales channel for product assignment
         final defaultSalesChannels = await _fetchDefaultSalesChannels();
 
+        final cleanAdvTitle = (product?.title ?? '').trim().replaceAll(RegExp(r'\s+'), ' ');
+        final cleanAdvHandle = (product?.handle ?? '')
+            .trim()
+            .toLowerCase()
+            .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
+            .replaceAll(RegExp(r'^-+|-+$'), '');
+
         productCrudBloc.add(ProductCrudEvent.create(CreateProductReq(
-          title: product?.title ?? '',
+          title: cleanAdvTitle,
           subtitle: product?.subtitle,
           description: product?.description,
-          handle: product?.handle,
+          handle: cleanAdvHandle.isEmpty ? null : cleanAdvHandle,
           isGiftcard: product?.isGiftcard,
           discountable: product?.discountable,
           thumbnail: thumbnailUrl,
@@ -1159,12 +1166,19 @@ class _AddUpdateProductViewState extends State<AddUpdateProductView> {
       final List<String> finalImages = originalProduct.images?.map((e) => e.url ?? '').where((u) => u.isNotEmpty).toList() ?? [];
       finalImages.addAll(imageUrls);
 
+      final cleanUpdTitle = (product!.title ?? '').trim().replaceAll(RegExp(r'\s+'), ' ');
+      final cleanUpdHandle = (product!.handle ?? '')
+          .trim()
+          .toLowerCase()
+          .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
+          .replaceAll(RegExp(r'^-+|-+$'), '');
+
       productCrudBloc.add(ProductCrudEvent.update(
         widget.updateProductReq!.product.id,
         UpdateProductReq(
-          title: originalProduct.title == product!.title ? null : product!.title,
+          title: originalProduct.title == cleanUpdTitle ? null : cleanUpdTitle,
           subtitle: originalProduct.subtitle == product!.subtitle ? null : product!.subtitle,
-          handle: originalProduct.handle == product!.handle ? null : product!.handle,
+          handle: (cleanUpdHandle.isEmpty || originalProduct.handle == cleanUpdHandle) ? null : cleanUpdHandle,
           material: originalProduct.material == product!.material ? null : product!.material,
           description: originalProduct.description == product!.description ? null : product!.description,
           discountable: product!.discountable,
