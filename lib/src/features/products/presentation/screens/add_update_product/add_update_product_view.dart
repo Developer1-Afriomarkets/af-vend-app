@@ -975,7 +975,7 @@ class _AddUpdateProductViewState extends State<AddUpdateProductView> {
         // Pricing
         final priceText = simplePriceCtrl.text.trim();
         final priceDouble = double.tryParse(priceText) ?? 0.0;
-        final currencyCode = selectedCurrency?.code ?? 'usd';
+        final currencyCode = selectedCurrency?.code ?? 'ngn';
         final formatter = NumberFormat.simpleCurrency(name: currencyCode.toUpperCase());
         final priceAmount = (priceDouble * pow(10, formatter.decimalDigits ?? 2)).round();
 
