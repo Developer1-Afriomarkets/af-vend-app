@@ -69,7 +69,7 @@ class _AddUpdateProductViewState extends State<AddUpdateProductView> {
   final simplePriceCtrl = TextEditingController();
   final simpleStockCtrl = TextEditingController();
   final simpleWeightCtrl = TextEditingController(text: '1.0');
-  ProductStatus simpleStatus = ProductStatus.draft;
+  ProductStatus simpleStatus = ProductStatus.published;
   List<Currency> currencies = [];
   Currency? selectedCurrency;
 
@@ -123,9 +123,12 @@ class _AddUpdateProductViewState extends State<AddUpdateProductView> {
           title: '',
           handle: '',
           isGiftcard: false,
-          status: ProductStatus.draft,
+          status: ProductStatus.published,
           discountable: true,
         );
+    if (updateMode && widget.updateProductReq?.product.status != null) {
+      simpleStatus = widget.updateProductReq!.product.status!;
+    }
     Future.delayed(350.milliseconds).then((value) {
       switch (widget.updateProductReq?.number) {
         case 1:
@@ -251,8 +254,37 @@ class _AddUpdateProductViewState extends State<AddUpdateProductView> {
                   ? const Text('Update Product')
                   : const Text('New Product'),
               actions: [
+                TextButton(
+                  style: TextButton.styleFrom(
+                    foregroundColor: context.isDark ? Colors.white70 : const Color(0xFF344F16),
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                  ),
+                  onPressed: () async {
+                    if (!keyForm.currentState!.validate()) {
+                      if (!simpleMode) {
+                        generalTileCtrl.expand();
+                      }
+                      return;
+                    }
+                    keyForm.currentState!.save();
+                    context.unfocus();
+                    setState(() {
+                      simpleStatus = ProductStatus.draft;
+                      product = product?.copyWith(status: ProductStatus.draft);
+                    });
+                    if (updateMode) {
+                      await updateProduct(overrideStatus: ProductStatus.draft);
+                    } else {
+                      await createProduct(overrideStatus: ProductStatus.draft);
+                    }
+                  },
+                  child: const Text(
+                    'Save Draft',
+                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5),
+                  ),
+                ),
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 8.0),
+                  padding: const EdgeInsets.only(right: 10.0, top: 8.0, bottom: 8.0),
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
                       backgroundColor: ColorManager.primary,
@@ -261,7 +293,7 @@ class _AddUpdateProductViewState extends State<AddUpdateProductView> {
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
                     ),
                     onPressed: () async {
                       if (!keyForm.currentState!.validate()) {
@@ -272,15 +304,21 @@ class _AddUpdateProductViewState extends State<AddUpdateProductView> {
                       }
                       keyForm.currentState!.save();
                       context.unfocus();
+                      setState(() {
+                        simpleStatus = ProductStatus.published;
+                        product = product?.copyWith(status: ProductStatus.published);
+                      });
                       if (updateMode) {
-                        await updateProduct();
+                        await updateProduct(overrideStatus: ProductStatus.published);
                       } else {
-                        await createProduct();
+                        await createProduct(overrideStatus: ProductStatus.published);
                       }
                     },
                     child: Text(
-                      updateMode ? 'Save' : 'Publish',
-                      style: const TextStyle(fontWeight: FontWeight.bold),
+                      updateMode && product?.status == ProductStatus.published
+                          ? 'Save & Live'
+                          : 'Publish Live',
+                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5),
                     ),
                   ),
                 ),
@@ -399,35 +437,45 @@ class _AddUpdateProductViewState extends State<AddUpdateProductView> {
                                     maxLines: 4,
                                     minLines: 3,
                                   ),
-                                  const Gap(16),
-                                  DropdownButtonFormField<ProductStatus>(
-                                    value: simpleStatus,
-                                    style: context.bodyMedium,
-                                    decoration: InputDecoration(
-                                      labelText: 'Publish Status',
-                                      labelStyle: context.bodyMedium?.copyWith(color: ColorManager.manatee),
-                                      enabledBorder: OutlineInputBorder(
-                                        borderSide: BorderSide(color: context.isDark ? Colors.white24 : Colors.grey.shade300),
-                                        borderRadius: BorderRadius.circular(12),
+                                  const Gap(14),
+                                  Container(
+                                    width: double.infinity,
+                                    padding: const EdgeInsets.all(12),
+                                    decoration: BoxDecoration(
+                                      color: simpleStatus == ProductStatus.published
+                                          ? const Color(0xFF344F16).withOpacity(0.08)
+                                          : Colors.amber.withOpacity(0.10),
+                                      borderRadius: BorderRadius.circular(12),
+                                      border: Border.all(
+                                        color: simpleStatus == ProductStatus.published
+                                            ? const Color(0xFF344F16).withOpacity(0.3)
+                                            : Colors.amber.shade700.withOpacity(0.35),
                                       ),
-                                      focusedBorder: OutlineInputBorder(
-                                        borderSide: const BorderSide(color: Color(0xFF344F16)),
-                                        borderRadius: BorderRadius.circular(12),
-                                      ),
-                                      filled: true,
-                                      fillColor: context.isDark ? const Color(0xFF131A0B) : Colors.grey.shade50,
                                     ),
-                                    items: ProductStatus.values
-                                        .map((e) => DropdownMenuItem<ProductStatus>(
-                                              value: e,
-                                              child: Text(e.name.capitalize),
-                                            ))
-                                        .toList(),
-                                    onChanged: (val) {
-                                      if (val != null) {
-                                        setState(() => simpleStatus = val);
-                                      }
-                                    },
+                                    child: Row(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Icon(
+                                          simpleStatus == ProductStatus.published
+                                              ? Icons.visibility_rounded
+                                              : Icons.visibility_off_rounded,
+                                          size: 18,
+                                          color: simpleStatus == ProductStatus.published
+                                              ? const Color(0xFF344F16)
+                                              : Colors.amber.shade800,
+                                        ),
+                                        const SizedBox(width: 10),
+                                        Expanded(
+                                          child: Text(
+                                            'Tap "Publish Live" above to make this item visible to buyers immediately (requires a price > 0), or tap "Save Draft" to keep it hidden until you are ready.',
+                                            style: context.bodySmall?.copyWith(
+                                              height: 1.35,
+                                              color: context.isDark ? Colors.white70 : Colors.black87,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ],
                               ),
@@ -945,7 +993,7 @@ class _AddUpdateProductViewState extends State<AddUpdateProductView> {
     return [];
   }
 
-  Future<void> createProduct() async {
+  Future<void> createProduct({ProductStatus? overrideStatus}) async {
     EasyLoading.show(status: 'Creating product...');
     try {
       String? thumbnailUrl;
@@ -980,7 +1028,7 @@ class _AddUpdateProductViewState extends State<AddUpdateProductView> {
         final priceAmount = (priceDouble * pow(10, formatter.decimalDigits ?? 2)).round();
 
         // Enforce Pricing-Before-Publish Auto-Draft Guard
-        String status = simpleStatus.name;
+        String status = (overrideStatus ?? simpleStatus).name;
         if (status == ProductStatus.published.name && priceAmount <= 0) {
           status = ProductStatus.draft.name;
           if (mounted) {
@@ -1095,7 +1143,7 @@ class _AddUpdateProductViewState extends State<AddUpdateProductView> {
         final hasAdvPositivePrice = finalVariants.any(
           (v) => (v.prices ?? []).any((p) => (p.amount ?? 0) > 0),
         );
-        String? resolvedAdvStatus = product?.status?.name;
+        String? resolvedAdvStatus = (overrideStatus ?? product?.status)?.name;
         if (resolvedAdvStatus == ProductStatus.published.name && !hasAdvPositivePrice) {
           resolvedAdvStatus = ProductStatus.draft.name;
           if (mounted) {
@@ -1142,7 +1190,7 @@ class _AddUpdateProductViewState extends State<AddUpdateProductView> {
     }
   }
 
-  Future<void> updateProduct() async {
+  Future<void> updateProduct({ProductStatus? overrideStatus}) async {
     EasyLoading.show(status: 'Updating product...');
     try {
       String? thumbnailUrl;
@@ -1223,9 +1271,10 @@ class _AddUpdateProductViewState extends State<AddUpdateProductView> {
               : product!.collection?.id,
           images: finalImages,
           status: () {
-            if (originalProduct.status == product!.status) return null;
+            final requestedStatus = overrideStatus ?? product!.status;
+            if (requestedStatus == null || originalProduct.status == requestedStatus) return null;
             final target = ProductStatus.values.firstWhere(
-              (e) => e.name == product!.status?.name,
+              (e) => e.name == requestedStatus.name,
               orElse: () => ProductStatus.draft,
             );
             final hasPrice = (product!.variants ?? []).any(
