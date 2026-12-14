@@ -15,6 +15,7 @@ import 'package:medusa_admin_dart_client/medusa_admin_dart_client_v2.dart';
 import 'package:medusa_admin/src/features/orders/domain/usecases/order/order_details_use_case.dart';
 
 import 'package:medusa_admin/src/core/services/app_scope_service.dart';
+import 'package:dio/dio.dart';
 
 @RoutePage()
 class AddUpdatePickupRequestView extends StatefulWidget {
@@ -150,7 +151,11 @@ class _AddUpdatePickupRequestViewState
 
   Future<void> _fetchLogisticsOrgs() async {
     try {
-      final response = await supabase.from('logistics_orgs').select('*');
+      final response = await supabase
+          .from('logistics_orgs')
+          .select('*')
+          .eq('is_active', true)
+          .order('is_inhouse', ascending: false);
       if (mounted) {
         setState(() {
           logisticsOrgs = List<Map<String, dynamic>>.from(response);
@@ -181,7 +186,10 @@ class _AddUpdatePickupRequestViewState
 
   Future<void> _fetchCollectionStations() async {
     try {
-      final response = await supabase.from('collection_stations').select('*');
+      final response = await supabase
+          .from('collection_stations')
+          .select('*')
+          .eq('is_active', true);
       if (mounted) {
         setState(() {
           collectionStations = List<Map<String, dynamic>>.from(response);
@@ -310,6 +318,33 @@ class _AddUpdatePickupRequestViewState
 
     setState(() => isSaving = true);
     try {
+      // Unified backend pack + pickup creation for new single-order pickup requests
+      if (!isEdit && selectedOrderIds.length == 1) {
+        try {
+          final dio = getIt<Dio>();
+          await dio.post(
+            '/admin/logistics/orders/${selectedOrderIds.first}/pack',
+            data: {
+              'create_pickup_request': true,
+              if (selectedLogisticsOrgId != null)
+                'logistics_org_id': int.tryParse(selectedLogisticsOrgId!),
+              if (selectedCollectionStationId != null)
+                'collection_station_id':
+                    int.tryParse(selectedCollectionStationId!),
+              'note': noteCtrl.text.trim().isNotEmpty
+                  ? noteCtrl.text.trim()
+                  : null,
+            },
+          );
+          if (mounted) {
+            context.maybePop(true);
+            return;
+          }
+        } catch (apiErr) {
+          debugPrint('Unified pack endpoint fallback: $apiErr');
+        }
+      }
+
       final vendorId =
           _resolveCurrentVendorId() ?? 'usr_01J16HCWG0BRX883SXYFKFHJ81';
 

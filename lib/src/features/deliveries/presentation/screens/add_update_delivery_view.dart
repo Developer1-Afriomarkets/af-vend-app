@@ -15,6 +15,7 @@ import 'package:medusa_admin/src/core/services/app_scope_service.dart';
 import 'package:medusa_admin/src/features/auth/presentation/bloc/authentication/authentication_bloc.dart';
 import 'package:medusa_admin/src/features/orders/domain/usecases/order/order_details_use_case.dart';
 import 'package:medusa_admin_dart_client/medusa_admin_dart_client_v2.dart';
+import 'package:dio/dio.dart';
 
 @RoutePage()
 class AddUpdateDeliveryView extends StatefulWidget {
@@ -240,8 +241,15 @@ class _AddUpdateDeliveryViewState extends State<AddUpdateDeliveryView> {
     try {
       final results = await Future.wait([
         supabase.from('region').select('*'),
-        supabase.from('logistics_orgs').select('*'),
-        supabase.from('collection_stations').select('*'),
+        supabase
+            .from('logistics_orgs')
+            .select('*')
+            .eq('is_active', true)
+            .order('is_inhouse', ascending: false),
+        supabase
+            .from('collection_stations')
+            .select('*')
+            .eq('is_active', true),
       ]);
 
       if (mounted) {
@@ -358,6 +366,41 @@ class _AddUpdateDeliveryViewState extends State<AddUpdateDeliveryView> {
 
     setState(() => isSaving = true);
     try {
+      // Use unified backend orchestrator for new dispatches so tracking_number, 6-digit buyer OTP, parent sync & email fire cleanly!
+      if (!isEdit && selectedOrderIds.length == 1) {
+        try {
+          final dio = getIt<Dio>();
+          final res = await dio.post(
+            '/admin/logistics/orders/${selectedOrderIds.first}/direct-dispatch',
+            data: {
+              if (!isIndependentDelivery && selectedLogisticsOrgId != null)
+                'logistics_org_id': int.tryParse(selectedLogisticsOrgId!),
+              'driver_name': driverNameCtrl.text.trim(),
+              'driver_phone': driverPhoneCtrl.text.trim(),
+              'vehicle_type': selectedVehicleType,
+              'vehicle_vin_or_plate': vehiclePlateCtrl.text.trim(),
+              'delivery_mode': selectedDeliveryMode,
+              'dest_address': destinationAddressCtrl.text.trim(),
+            },
+          );
+          final trk = (res.data is Map) ? res.data['tracking_number'] : null;
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(trk != null
+                    ? 'Dispatched! Tracking $trk & buyer OTP sent.'
+                    : 'Delivery dispatched & buyer notified!'),
+                backgroundColor: const Color(0xFF1B3A0A),
+              ),
+            );
+            context.maybePop(true);
+            return;
+          }
+        } catch (apiErr) {
+          debugPrint('Unified direct-dispatch fallback: $apiErr');
+        }
+      }
+
       final vendorId =
           _resolveCurrentVendorId() ?? 'usr_01J16HCWG0BRX883SXYFKFHJ81';
 

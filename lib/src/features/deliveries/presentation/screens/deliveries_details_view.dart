@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:gap/gap.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -205,7 +206,33 @@ class _DeliveriesDetailsViewState extends State<DeliveriesDetailsView> {
   bool get _canMutateMilestone =>
       AppScopeService.isAdmin ||
       AppScopeService.isLogistics ||
-      AppScopeService.isRider;
+      AppScopeService.isRider ||
+      (delivery?['is_direct_dispatch'] == true &&
+          delivery?['vendor_id']?.toString() == AppScopeService.currentUserId);
+
+  String _toMilestoneId(String status) {
+    switch (status.toLowerCase()) {
+      case 'picked_up':
+        return 'picked_up';
+      case 'at_station':
+        return 'at_station';
+      case 'ongoing':
+      case 'in transit':
+      case 'in_transit':
+      case 'processing':
+        return 'in_transit';
+      case 'out_for_delivery':
+        return 'out_for_delivery';
+      case 'delivered':
+        return 'delivered';
+      case 'completed':
+        return 'completed';
+      case 'pending':
+      case 'created':
+      default:
+        return 'created';
+    }
+  }
 
   Future<void> _updateStatus(String newStatus) async {
     final del = delivery;
@@ -213,67 +240,39 @@ class _DeliveriesDetailsViewState extends State<DeliveriesDetailsView> {
     if (!_canMutateMilestone) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-            content: Text('Only assigned Logistics Carriers, Riders or Admins can update delivery milestones.')),
+            content: Text(
+                'Only assigned Logistics Carriers, Riders, Direct-Dispatch Vendors, or Admins can update delivery milestones.')),
       );
       return;
     }
 
-    final dbStatus = _toDbStatus(newStatus);
+    final milestone = _toMilestoneId(newStatus);
+    if (milestone == 'delivered' || milestone == 'completed') {
+      await _completeDeliveryWithProof();
+      return;
+    }
+
     setState(() => isUpdating = true);
     try {
-      await supabase
-          .from('deliveries')
-          .update({'status': dbStatus, 'updated_at': DateTime.now().toIso8601String()})
-          .eq('id', del['id']);
-
-      // Synchronize shipment status with Medusa when in transit or completed
-      if (dbStatus == 'processing' ||
-          dbStatus == 'in_transit' ||
-          dbStatus == 'delivered' ||
-          dbStatus == 'completed') {
-        try {
-          final rawMeta = del['metadata'];
-          dynamic rawFul = (rawMeta is Map)
-              ? (rawMeta['fulfillment_id'] ?? rawMeta['fulfillment_ids'])
-              : null;
-          String? fulId;
-          if (rawFul is String) {
-            fulId = rawFul;
-          } else if (rawFul is List && rawFul.isNotEmpty) {
-            fulId = rawFul.first.toString();
-          }
-
-          final orderIdsList = _parseOrderIds(del['order_ids']);
-          final ordId = orderIdsList.isNotEmpty ? orderIdsList.first : null;
-
-          if (fulId != null && ordId != null) {
-            await OrderCrudUseCase.instance.createShipment(
-              id: ordId,
-              fulfillmentId: fulId,
-            );
-          }
-          if (dbStatus == 'delivered' || dbStatus == 'completed') {
-            final dio = getIt<Dio>();
-            for (final oid in orderIdsList) {
-              try {
-                await dio.post('/admin/orders/$oid/complete');
-              } catch (_) {}
-            }
-          }
-        } catch (e) {
-          debugPrint('Commerce shipment sync notice: $e');
-        }
-      }
-
-      setState(() {
-        del['status'] = dbStatus;
-        isUpdating = false;
-      });
+      final dio = getIt<Dio>();
+      final res = await dio.post(
+        '/admin/logistics/deliveries/${del['id']}/milestone',
+        data: {'milestone': milestone},
+      );
+      final updated = (res.data is Map) ? res.data['delivery'] : null;
 
       if (mounted) {
+        setState(() {
+          if (updated is Map<String, dynamic>) {
+            delivery = {...del, ...updated};
+          } else {
+            del['status'] = _toDbStatus(newStatus);
+          }
+          isUpdating = false;
+        });
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Delivery marked as ${newStatus.toUpperCase()}'),
+            content: Text('Delivery updated to ${milestone.replaceAll('_', ' ').toUpperCase()}'),
             backgroundColor: const Color(0xFF1B3A0A),
           ),
         );
@@ -289,6 +288,7 @@ class _DeliveriesDetailsViewState extends State<DeliveriesDetailsView> {
   }
 
   Future<void> _completeDeliveryWithProof() async {
+    final otpCtrl = TextEditingController();
     final recipientCtrl = TextEditingController();
     final notesCtrl = TextEditingController();
 
@@ -299,39 +299,55 @@ class _DeliveriesDetailsViewState extends State<DeliveriesDetailsView> {
           children: [
             Icon(Icons.verified_outlined, color: Color(0xFF1B3A0A)),
             Gap(8),
-            Text('Complete Delivery Run'),
+            Expanded(child: Text('Verify POD & Complete')),
           ],
         ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Confirm receipt of package and record recipient confirmation details:',
-              style: TextStyle(fontSize: 13),
-            ),
-            const Gap(12),
-            TextField(
-              controller: recipientCtrl,
-              decoration: InputDecoration(
-                labelText: 'Received By (Name / Staff ID)',
-                hintText: 'e.g. Kwesi Mensah / Security Desk',
-                border:
-                    OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Enter the buyer\'s 6-digit Handover OTP (recommended) OR record recipient name & handover details:',
+                style: TextStyle(fontSize: 13),
               ),
-            ),
-            const Gap(10),
-            TextField(
-              controller: notesCtrl,
-              maxLines: 2,
-              decoration: InputDecoration(
-                labelText: 'Delivery Notes / Condition',
-                hintText: 'e.g. Delivered intact in original packaging',
-                border:
-                    OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+              const Gap(12),
+              TextField(
+                controller: otpCtrl,
+                keyboardType: TextInputType.number,
+                maxLength: 6,
+                decoration: InputDecoration(
+                  labelText: 'Buyer 6-Digit Handover OTP',
+                  hintText: 'e.g. 482910',
+                  counterText: '',
+                  prefixIcon: const Icon(Icons.key_rounded, size: 18),
+                  border:
+                      OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                ),
               ),
-            ),
-          ],
+              const Gap(10),
+              TextField(
+                controller: recipientCtrl,
+                decoration: InputDecoration(
+                  labelText: 'Received By (Recipient Name)',
+                  hintText: 'e.g. Chinedu / Security Desk',
+                  border:
+                      OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                ),
+              ),
+              const Gap(10),
+              TextField(
+                controller: notesCtrl,
+                maxLines: 2,
+                decoration: InputDecoration(
+                  labelText: 'Delivery Notes / Condition',
+                  hintText: 'e.g. Delivered intact in original packaging',
+                  border:
+                      OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                ),
+              ),
+            ],
+          ),
         ),
         actions: [
           TextButton(
@@ -341,7 +357,7 @@ class _DeliveriesDetailsViewState extends State<DeliveriesDetailsView> {
             style: FilledButton.styleFrom(
                 backgroundColor: const Color(0xFF1B3A0A)),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Confirm Delivery'),
+            child: const Text('Verify & Complete'),
           ),
         ],
       ),
@@ -350,62 +366,57 @@ class _DeliveriesDetailsViewState extends State<DeliveriesDetailsView> {
     if (confirmed == true) {
       if (!_canMutateMilestone) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Only assigned Logistics/Rider/Admin can submit Proof of Delivery.')),
+          const SnackBar(
+              content: Text(
+                  'Only assigned Logistics/Rider/Admin can submit Proof of Delivery.')),
         );
         return;
       }
       final del = delivery;
       if (del == null) return;
 
+      final otpCode = otpCtrl.text.trim();
       final recipientName = recipientCtrl.text.trim();
       final podNotes = notesCtrl.text.trim();
-      if (recipientName.isEmpty) {
+      if (otpCode.isEmpty && recipientName.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Recipient name is required to confirm Proof of Delivery.')),
+          const SnackBar(
+              content: Text(
+                  'Enter the Buyer Handover OTP or Recipient Name to confirm Proof of Delivery.')),
         );
         return;
       }
 
       setState(() => isUpdating = true);
       try {
-        final existingMeta = del['metadata'] is Map
-            ? Map<String, dynamic>.from(del['metadata'] as Map)
-            : <String, dynamic>{};
-        existingMeta['proof_of_delivery'] = {
-          'received_by': recipientName,
-          'notes': podNotes,
-          'verified_at': DateTime.now().toIso8601String(),
-          'verified_by': AppScopeService.currentUserId,
-        };
-
-        final Map<String, dynamic> updatePayload = {
-          'status': 'completed',
-          'delivered_at': DateTime.now().toIso8601String(),
-          'metadata': existingMeta,
-        };
-        await supabase
-            .from('deliveries')
-            .update(updatePayload)
-            .eq('id', del['id']);
-
-        final orderIdsList = _parseOrderIds(del['order_ids']);
         final dio = getIt<Dio>();
-        for (final oid in orderIdsList) {
-          try {
-            await dio.post('/admin/orders/$oid/complete');
-          } catch (_) {}
-        }
-
-        setState(() {
-          del['status'] = 'completed';
-          del['metadata'] = existingMeta;
-          isUpdating = false;
-        });
+        final res = await dio.post(
+          '/admin/logistics/deliveries/${del['id']}/milestone',
+          data: {
+            'milestone': 'completed',
+            if (otpCode.isNotEmpty) 'handover_otp': otpCode,
+            if (recipientName.isNotEmpty) 'pod_recipient_name': recipientName,
+            if (podNotes.isNotEmpty) 'pod_note': podNotes,
+            if (AppScopeService.isAdmin && otpCode.isEmpty) 'admin_override': true,
+            if (AppScopeService.isAdmin && otpCode.isEmpty)
+              'override_reason': podNotes.isNotEmpty ? podNotes : 'Admin verified mobile POD',
+          },
+        );
+        final updated = (res.data is Map) ? res.data['delivery'] : null;
 
         if (mounted) {
+          setState(() {
+            if (updated is Map<String, dynamic>) {
+              delivery = {...del, ...updated};
+            } else {
+              del['status'] = 'completed';
+            }
+            isUpdating = false;
+          });
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('Delivery successfully confirmed and completed!'),
+              content: Text(
+                  'POD verified! Order completed & 24h vendor escrow release scheduled.'),
               backgroundColor: Color(0xFF1B3A0A),
             ),
           );
@@ -413,8 +424,11 @@ class _DeliveriesDetailsViewState extends State<DeliveriesDetailsView> {
       } catch (e) {
         setState(() => isUpdating = false);
         if (mounted) {
+          final msg = (e is DioException && e.response?.data is Map)
+              ? (e.response?.data['message']?.toString() ?? e.message)
+              : e.toString();
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Error completing delivery: $e')),
+            SnackBar(content: Text('POD verification failed: $msg')),
           );
         }
       }
@@ -747,6 +761,82 @@ class _DeliveriesDetailsViewState extends State<DeliveriesDetailsView> {
                                 ),
                               ],
                             ),
+
+                            // Tracking Number + Shareable Public Tracking Link
+                            const Gap(12),
+                            Builder(builder: (context) {
+                              final trk = del['tracking_number']?.toString() ??
+                                  'AFM-TRK-${del['id'].toString().replaceAll('-', '').substring(0, 8).toUpperCase()}';
+                              final trkUrl =
+                                  'https://www.afriomarkets.com/track/$trk';
+                              return Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 12, vertical: 10),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFF1B3A0A)
+                                      .withValues(alpha: 0.06),
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: const Color(0xFF1B3A0A)
+                                        .withValues(alpha: 0.2),
+                                  ),
+                                ),
+                                child: Row(
+                                  children: [
+                                    const Icon(Icons.qr_code_2_rounded,
+                                        size: 18, color: Color(0xFF1B3A0A)),
+                                    const Gap(8),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          const Text('Public Tracking Code',
+                                              style: TextStyle(
+                                                  fontSize: 10,
+                                                  color: Colors.grey)),
+                                          Text(trk,
+                                              style: const TextStyle(
+                                                  fontWeight: FontWeight.bold,
+                                                  fontSize: 13,
+                                                  fontFamily: 'monospace')),
+                                        ],
+                                      ),
+                                    ),
+                                    IconButton(
+                                      tooltip: 'Copy Tracking Link',
+                                      icon: const Icon(Icons.copy_rounded,
+                                          size: 18),
+                                      onPressed: () {
+                                        Clipboard.setData(
+                                            ClipboardData(text: trkUrl));
+                                        ScaffoldMessenger.of(context)
+                                            .showSnackBar(
+                                          const SnackBar(
+                                              content: Text(
+                                                  'Public tracking URL copied!')),
+                                        );
+                                      },
+                                    ),
+                                    IconButton(
+                                      tooltip: 'Open Live Tracker',
+                                      icon: const Icon(
+                                          Icons.open_in_new_rounded,
+                                          size: 18,
+                                          color: Color(0xFFE48629)),
+                                      onPressed: () async {
+                                        final uri = Uri.parse(trkUrl);
+                                        if (await canLaunchUrl(uri)) {
+                                          await launchUrl(uri,
+                                              mode: LaunchMode
+                                                  .externalApplication);
+                                        }
+                                      },
+                                    ),
+                                  ],
+                                ),
+                              );
+                            }),
 
                             // Quick Action Buttons
                             const Gap(14),
